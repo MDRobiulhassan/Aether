@@ -1,0 +1,44 @@
+﻿syntax = "proto3";
+
+package aether.worker.v1;
+
+option go_package = "aether/contracts/worker/v1";
+
+service WorkerService {
+  rpc RegisterWorker(RegisterWorkerRequest) returns (RegisterWorkerResponse);
+  rpc SendHeartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+  rpc ReportExecution(ExecutionReport) returns (ExecutionReportResponse);
+}
+
+message RegisterWorkerRequest {
+  string worker_id = 1;
+  string worker_name = 2;
+  uint32 max_concurrency = 3;
+  repeated string supported_job_types = 4;
+}
+
+message RegisterWorkerResponse {
+  bool accepted = 1;
+  string message = 2;
+}
+
+message HeartbeatRequest {
+  string worker_id = 1;
+  uint32 active_jobs = 2;
+}
+
+message HeartbeatResponse {
+  bool accepted = 1;
+  int64 server_timestamp = 2;
+}
+
+message ExecutionReport {
+  string job_id = 1;
+  string worker_id = 2;
+  string status = 3;
+  string error_message = 4;
+}
+
+message ExecutionReportResponse {
+  bool accepted = 1;
+}

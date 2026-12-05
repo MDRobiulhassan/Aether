@@ -1,0 +1,88 @@
+﻿openapi: 3.1.0
+
+info:
+  title: Aether Job API
+  version: 0.1.0
+  description: Initial contract for distributed job submission and inspection.
+
+paths:
+  /api/v1/jobs:
+    post:
+      summary: Submit a job
+      operationId: submitJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitJobRequest"
+      responses:
+        "202":
+          description: Job accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+    get:
+      summary: List jobs
+      operationId: listJobs
+      responses:
+        "200":
+          description: Job collection
+
+  /api/v1/jobs/{jobId}:
+    get:
+      summary: Get job details
+      operationId: getJob
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Job details
+        "404":
+          description: Job not found
+
+components:
+  schemas:
+    SubmitJobRequest:
+      type: object
+      required:
+        - name
+        - payload
+      properties:
+        name:
+          type: string
+        payload:
+          type: object
+        priority:
+          type: integer
+          default: 0
+        timeoutSeconds:
+          type: integer
+          minimum: 1
+        maxRetries:
+          type: integer
+          minimum: 0
+
+    Job:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum:
+            - PENDING
+            - QUEUED
+            - RUNNING
+            - SUCCEEDED
+            - FAILED
+            - RETRYING
+            - CANCELLED
+            - TIMED_OUT

@@ -1,0 +1,17 @@
+﻿global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: aether-control-plane
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["control-plane:8080"]
+
+  - job_name: aether-worker-engine
+    static_configs:
+      - targets: ["worker-engine:9091"]
