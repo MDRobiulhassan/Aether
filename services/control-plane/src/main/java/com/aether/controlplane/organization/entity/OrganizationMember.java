@@ -5,18 +5,18 @@ import com.aether.controlplane.identity.entity.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Getter
-@NoArgsConstructor
 @Entity
+@Getter
+@Setter
+@NoArgsConstructor
 @Table(
     name = "organization_members",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_organization_member",
-            columnNames = {"organization_id", "user_id"}
-        )
-    }
+    uniqueConstraints = @UniqueConstraint(
+        name = "uk_organization_member",
+        columnNames = {"organization_id", "user_id"}
+    )
 )
 public class OrganizationMember extends AuditableEntity {
 
@@ -31,7 +31,4 @@ public class OrganizationMember extends AuditableEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "role_id", nullable = false)
     private Role role;
-
-    @Column(name = "joined_at", nullable = false)
-    private java.time.Instant joinedAt;
 }

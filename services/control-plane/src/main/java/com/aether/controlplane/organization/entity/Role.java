@@ -5,18 +5,18 @@ import com.aether.controlplane.organization.enums.RoleScope;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Getter
-@NoArgsConstructor
 @Entity
+@Getter
+@Setter
+@NoArgsConstructor
 @Table(
     name = "roles",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_role_scope_name",
-            columnNames = {"scope", "name"}
-        )
-    }
+    uniqueConstraints = @UniqueConstraint(
+        name = "uk_role_scope_name",
+        columnNames = {"scope", "name"}
+    )
 )
 public class Role extends AuditableEntity {
 

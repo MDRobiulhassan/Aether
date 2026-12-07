@@ -5,15 +5,17 @@ import com.aether.controlplane.organization.entity.Organization;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.List;
 
-@Getter
-@NoArgsConstructor
 @Entity
+@Getter
+@Setter
+@NoArgsConstructor
 @Table(name = "api_keys")
 public class ApiKey extends AuditableEntity {
 
@@ -28,22 +30,23 @@ public class ApiKey extends AuditableEntity {
     @Column(nullable = false, length = 100)
     private String name;
 
-    @Column(name = "key_prefix", nullable = false, length = 30)
+    @Column(nullable = false, length = 30)
     private String keyPrefix;
 
-    @Column(name = "key_hash", nullable = false, unique = true, length = 255)
+    @Column(nullable = false, unique = true, length = 64)
     private String keyHash;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "scopes", nullable = false, columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(nullable = false, columnDefinition = "text[]")
     private List<String> scopes;
 
-    @Column(name = "expires_at")
     private Instant expiresAt;
 
-    @Column(name = "last_used_at")
     private Instant lastUsedAt;
 
-    @Column(name = "revoked_at")
     private Instant revokedAt;
+
+    public boolean isActive(Instant now) {
+        return revokedAt == null && (expiresAt == null || expiresAt.isAfter(now));
+    }
 }

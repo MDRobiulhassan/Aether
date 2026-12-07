@@ -1,0 +1,847 @@
+﻿
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\common\entity\AuditableEntity.java =====
+
+package com.aether.controlplane.common.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.EntityListeners;
+import jakarta.persistence.Id;
+import jakarta.persistence.MappedSuperclass;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.UuidGenerator;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedBy;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+
+import java.time.Instant;
+import java.util.UUID;
+
+@Getter
+@NoArgsConstructor
+@MappedSuperclass
+@EntityListeners(AuditingEntityListener.class)
+public abstract class AuditableEntity {
+
+    @Id
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+    private UUID id;
+
+    @CreatedDate
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @LastModifiedDate
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @CreatedBy
+    @Column(name = "created_by", updatable = false)
+    private UUID createdBy;
+
+    @LastModifiedBy
+    @Column(name = "updated_by")
+    private UUID updatedBy;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\common\entity\SoftDeletableEntity.java =====
+
+package com.aether.controlplane.common.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.MappedSuperclass;
+import lombok.Getter;
+
+import java.time.Instant;
+import java.util.UUID;
+
+@Getter
+@MappedSuperclass
+public abstract class SoftDeletableEntity extends AuditableEntity {
+
+    @Column(name = "is_deleted", nullable = false)
+    private boolean deleted = false;
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
+    @Column(name = "deleted_by")
+    private UUID deletedBy;
+
+    public void softDelete(UUID deletedByUserId) {
+        if (deleted) {
+            return;
+        }
+
+        this.deleted = true;
+        this.deletedAt = Instant.now();
+        this.deletedBy = deletedByUserId;
+    }
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\identity\entity\EmailVerificationToken.java =====
+
+package com.aether.controlplane.identity.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.UuidGenerator;
+
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(name = "email_verification_tokens")
+public class EmailVerificationToken {
+
+    @Id
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
+    @Column(name = "token_hash", nullable = false, unique = true)
+    private String tokenHash;
+
+    @Column(name = "expires_at", nullable = false)
+    private Instant expiresAt;
+
+    @Column(name = "used_at")
+    private Instant usedAt;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\identity\entity\PasswordResetToken.java =====
+
+package com.aether.controlplane.identity.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.UuidGenerator;
+
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(name = "password_reset_tokens")
+public class PasswordResetToken {
+
+    @Id
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
+    @Column(name = "token_hash", nullable = false, unique = true, length = 255)
+    private String tokenHash;
+
+    @Column(name = "expires_at", nullable = false)
+    private Instant expiresAt;
+
+    @Column(name = "used_at")
+    private Instant usedAt;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\identity\entity\RefreshToken.java =====
+
+package com.aether.controlplane.identity.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.UuidGenerator;
+
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(name = "refresh_tokens")
+public class RefreshToken {
+
+    @Id
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
+    @Column(name = "token_hash", nullable = false, unique = true)
+    private String tokenHash;
+
+    @Column(name = "expires_at", nullable = false)
+    private Instant expiresAt;
+
+    @Column(name = "revoked_at")
+    private Instant revokedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "replaced_by_id")
+    private RefreshToken replacedBy;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "last_used_at")
+    private Instant lastUsedAt;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\identity\entity\User.java =====
+
+package com.aether.controlplane.identity.entity;
+
+import com.aether.controlplane.common.entity.SoftDeletableEntity;
+import com.aether.controlplane.identity.enums.UserStatus;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(name = "users")
+public class User extends SoftDeletableEntity {
+
+    @Column(nullable = false, length = 120)
+    private String name;
+
+    @Column(nullable = false, length = 255)
+    private String email;
+
+    @Column(name = "password_hash", length = 255)
+    private String passwordHash;
+
+    @Column(name = "avatar_url")
+    private String avatarUrl;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private UserStatus status = UserStatus.ACTIVE;
+
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\identity\enums\UserStatus.java =====
+
+package com.aether.controlplane.identity.enums;
+
+public enum UserStatus {
+    ACTIVE,
+    SUSPENDED,
+    DELETED
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\job\entity\AuditLog.java =====
+
+package com.aether.controlplane.job.entity;
+
+import com.aether.controlplane.identity.entity.User;
+import com.aether.controlplane.job.enums.ActorType;
+import com.aether.controlplane.organization.entity.Organization;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.UuidGenerator;
+import org.hibernate.type.SqlTypes;
+
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(name = "audit_logs")
+public class AuditLog {
+
+    @Id
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organization_id")
+    private Organization organization;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "actor_user_id")
+    private User actorUser;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "actor_type", nullable = false, length = 30)
+    private ActorType actorType;
+
+    @Column(nullable = false, length = 100)
+    private String action;
+
+    @Column(name = "resource_type", length = 50)
+    private String resourceType;
+
+    @Column(name = "resource_id")
+    private UUID resourceId;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, Object> metadata;
+
+    @Column(name = "ip_address", columnDefinition = "inet")
+    private String ipAddress;
+
+    @Column(name = "user_agent", columnDefinition = "TEXT")
+    private String userAgent;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\job\entity\Job.java =====
+
+package com.aether.controlplane.job.entity;
+
+import com.aether.controlplane.common.entity.AuditableEntity;
+import com.aether.controlplane.identity.entity.User;
+import com.aether.controlplane.job.enums.JobStatus;
+import com.aether.controlplane.project.entity.Project;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.Instant;
+import java.util.Map;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(name = "jobs")
+public class Job extends AuditableEntity {
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "project_id", nullable = false)
+    private Project project;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "submitted_by", nullable = false)
+    private User submittedBy;
+
+    @Column(length = 150)
+    private String name;
+
+    @Column(name = "job_type", nullable = false, length = 50)
+    private String jobType;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false, columnDefinition = "jsonb")
+    private Map<String, Object> payload;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private JobStatus status = JobStatus.PENDING;
+
+    @Column(nullable = false)
+    private short priority = 0;
+
+    @Column(name = "max_attempts", nullable = false)
+    private short maxAttempts = 3;
+
+    @Column(name = "timeout_seconds", nullable = false)
+    private int timeoutSeconds = 300;
+
+    @Column(name = "scheduled_at")
+    private Instant scheduledAt;
+
+    @Column(name = "idempotency_key", length = 255)
+    private String idempotencyKey;
+
+    @Column(name = "started_at")
+    private Instant startedAt;
+
+    @Column(name = "completed_at")
+    private Instant completedAt;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\job\entity\JobAttempt.java =====
+
+package com.aether.controlplane.job.entity;
+
+import com.aether.controlplane.common.entity.AuditableEntity;
+import com.aether.controlplane.job.enums.JobStatus;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.Instant;
+import java.util.Map;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(
+    name = "job_attempts",
+    uniqueConstraints = {
+        @UniqueConstraint(
+            name = "uk_job_attempt_number",
+            columnNames = {"job_id", "attempt_number"}
+        )
+    }
+)
+public class JobAttempt extends AuditableEntity {
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "job_id", nullable = false)
+    private Job job;
+
+    @Column(name = "attempt_number", nullable = false)
+    private short attemptNumber;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private JobStatus status;
+
+    @Column(name = "started_at")
+    private Instant startedAt;
+
+    @Column(name = "finished_at")
+    private Instant finishedAt;
+
+    @Column(name = "exit_code")
+    private Integer exitCode;
+
+    @Column(name = "error_message", columnDefinition = "TEXT")
+    private String errorMessage;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, Object> result;
+
+    @Column(name = "log_storage_key", columnDefinition = "TEXT")
+    private String logStorageKey;
+
+    @Column(name = "log_size_bytes")
+    private Long logSizeBytes;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\job\enums\ActorType.java =====
+
+package com.aether.controlplane.job.enums;
+
+public enum ActorType {
+    USER,
+    SYSTEM,
+    API_KEY
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\job\enums\JobStatus.java =====
+
+package com.aether.controlplane.job.enums;
+
+public enum JobStatus {
+    PENDING,
+    QUEUED,
+    RUNNING,
+    SUCCEEDED,
+    FAILED,
+    CANCELLED
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\organization\entity\Organization.java =====
+
+package com.aether.controlplane.organization.entity;
+
+import com.aether.controlplane.common.entity.SoftDeletableEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(name = "organizations")
+public class Organization extends SoftDeletableEntity {
+
+    @Column(nullable = false, length = 120)
+    private String name;
+
+    @Column(nullable = false, unique = true, length = 100)
+    private String slug;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\organization\entity\OrganizationMember.java =====
+
+package com.aether.controlplane.organization.entity;
+
+import com.aether.controlplane.common.entity.AuditableEntity;
+import com.aether.controlplane.identity.entity.User;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.Instant;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(
+    name = "organization_members",
+    uniqueConstraints = {
+        @UniqueConstraint(
+            name = "uk_organization_member",
+            columnNames = {"organization_id", "user_id"}
+        )
+    }
+)
+public class OrganizationMember extends AuditableEntity {
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "organization_id", nullable = false)
+    private Organization organization;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "role_id", nullable = false)
+    private Role role;
+
+    @Column(name = "joined_at", nullable = false, updatable = false)
+    private Instant joinedAt;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\organization\entity\Permission.java =====
+
+package com.aether.controlplane.organization.entity;
+
+import com.aether.controlplane.common.entity.AuditableEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(name = "permissions")
+public class Permission extends AuditableEntity {
+
+    @Column(nullable = false, unique = true, length = 100)
+    private String code;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\organization\entity\Role.java =====
+
+package com.aether.controlplane.organization.entity;
+
+import com.aether.controlplane.common.entity.AuditableEntity;
+import com.aether.controlplane.organization.enums.RoleScope;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(
+    name = "roles",
+    uniqueConstraints = {
+        @UniqueConstraint(
+            name = "uk_role_scope_name",
+            columnNames = {"scope", "name"}
+        )
+    }
+)
+public class Role extends AuditableEntity {
+
+    @Column(nullable = false, length = 50)
+    private String name;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private RoleScope scope;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    @Column(name = "is_system", nullable = false)
+    private boolean system = false;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\organization\entity\RolePermission.java =====
+
+package com.aether.controlplane.organization.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(name = "role_permissions")
+public class RolePermission {
+
+    @EmbeddedId
+    private RolePermissionId id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @MapsId("roleId")
+    @JoinColumn(name = "role_id",nullable = false)
+    private Role role;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @MapsId("permissionId")
+    @JoinColumn(name = "permission_id",nullable = false)
+    private Permission permission;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\organization\entity\RolePermissionId.java =====
+
+package com.aether.controlplane.organization.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.io.Serializable;
+import java.util.UUID;
+
+@Getter
+@NoArgsConstructor
+@Embeddable
+@EqualsAndHashCode
+public class RolePermissionId implements Serializable {
+
+    @Column(name = "role_id", nullable = false)
+    private UUID roleId;
+
+    @Column(name = "permission_id", nullable = false)
+    private UUID permissionId;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\organization\enums\RoleScope.java =====
+
+package com.aether.controlplane.organization.enums;
+
+public enum RoleScope {
+    ORGANIZATION,
+    PROJECT
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\project\entity\ApiKey.java =====
+
+package com.aether.controlplane.project.entity;
+
+import com.aether.controlplane.common.entity.AuditableEntity;
+import com.aether.controlplane.organization.entity.Organization;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.Instant;
+import java.util.List;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(name = "api_keys")
+public class ApiKey extends AuditableEntity {
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "organization_id", nullable = false)
+    private Organization organization;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "project_id")
+    private Project project;
+
+    @Column(nullable = false, length = 100)
+    private String name;
+
+    @Column(name = "key_prefix", nullable = false, length = 30)
+    private String keyPrefix;
+
+    @Column(name = "key_hash", nullable = false, unique = true, length = 255)
+    private String keyHash;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "scopes", nullable = false, columnDefinition = "jsonb")
+    private List<String> scopes;
+
+    @Column(name = "expires_at")
+    private Instant expiresAt;
+
+    @Column(name = "last_used_at")
+    private Instant lastUsedAt;
+
+    @Column(name = "revoked_at")
+    private Instant revokedAt;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\project\entity\Project.java =====
+
+package com.aether.controlplane.project.entity;
+
+import com.aether.controlplane.common.entity.SoftDeletableEntity;
+import com.aether.controlplane.organization.entity.Organization;
+import com.aether.controlplane.project.enums.ProjectStatus;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Table(
+    name = "projects",
+    uniqueConstraints = {
+        @UniqueConstraint(
+            name = "uk_project_organization_slug",
+            columnNames = {"organization_id", "slug"}
+        )
+    }
+)
+public class Project extends SoftDeletableEntity {
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "organization_id", nullable = false)
+    private Organization organization;
+
+    @Column(nullable = false, length = 120)
+    private String name;
+
+    @Column(nullable = false, length = 100)
+    private String slug;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private ProjectStatus status = ProjectStatus.ACTIVE;
+}
+
+
+// ===== D:\website\Backend\Aether\services\control-plane\src\main\java\com\aether\controlplane\project\enums\ProjectStatus.java =====
+
+package com.aether.controlplane.project.enums;
+
+public enum ProjectStatus {
+    ACTIVE,
+    ARCHIVED,
+    SUSPENDED
+}
+

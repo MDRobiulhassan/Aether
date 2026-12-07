@@ -5,29 +5,42 @@ import com.aether.controlplane.identity.enums.UserStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.SQLRestriction;
 
-@Getter
-@NoArgsConstructor
+import java.time.Instant;
+import java.util.Locale;
+
 @Entity
+@Getter
+@Setter
+@NoArgsConstructor
+@SQLRestriction("deleted_at IS NULL")
 @Table(name = "users")
 public class User extends SoftDeletableEntity {
 
     @Column(nullable = false, length = 120)
     private String name;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = 254)
     private String email;
 
-    @Column(name = "password_hash", length = 255)
     private String passwordHash;
 
-    @Column(name = "avatar_url")
+    @Column(length = 2048)
     private String avatarUrl;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private UserStatus status = UserStatus.ACTIVE;
 
-    @Column(name = "email_verified", nullable = false)
-    private boolean emailVerified = false;
+    private Instant emailVerifiedAt;
+
+    public void setEmail(String email) {
+        this.email = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
+    }
 }

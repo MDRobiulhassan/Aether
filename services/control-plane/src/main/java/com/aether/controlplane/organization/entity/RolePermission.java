@@ -4,9 +4,9 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+@Entity
 @Getter
 @NoArgsConstructor
-@Entity
 @Table(name = "role_permissions")
 public class RolePermission {
 
@@ -15,11 +15,17 @@ public class RolePermission {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @MapsId("roleId")
-    @JoinColumn(name = "role_id")
+    @JoinColumn(name = "role_id", nullable = false)
     private Role role;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @MapsId("permissionId")
-    @JoinColumn(name = "permission_id")
+    @JoinColumn(name = "permission_id", nullable = false)
     private Permission permission;
+
+    public RolePermission(Role role, Permission permission) {
+        this.role = role;
+        this.permission = permission;
+        this.id = new RolePermissionId(role.getId(), permission.getId());
+    }
 }

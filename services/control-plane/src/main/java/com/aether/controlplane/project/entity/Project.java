@@ -6,19 +6,15 @@ import com.aether.controlplane.project.enums.ProjectStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.SQLRestriction;
 
-@Getter
-@NoArgsConstructor
 @Entity
-@Table(
-    name = "projects",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_project_organization_slug",
-            columnNames = {"organization_id", "slug"}
-        )
-    }
-)
+@Getter
+@Setter
+@NoArgsConstructor
+@SQLRestriction("deleted_at IS NULL")
+@Table(name = "projects")
 public class Project extends SoftDeletableEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
