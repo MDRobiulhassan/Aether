@@ -1,5 +1,6 @@
 package com.aether.controlplane.common.security;
 
+import com.aether.controlplane.common.tenant.TenantPrincipal;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -8,7 +9,7 @@ import java.util.Collection;
 import java.util.UUID;
 
 @Getter
-public class CustomUserDetails implements UserDetails {
+public class CustomUserDetails implements UserDetails, TenantPrincipal {
 
     private final UUID id;
     private final String email;
@@ -28,6 +29,11 @@ public class CustomUserDetails implements UserDetails {
         this.password = password;
         this.authorities = authorities;
         this.enabled = enabled;
+    }
+
+    @Override
+    public UUID getUserId() {
+        return id;
     }
 
     @Override
