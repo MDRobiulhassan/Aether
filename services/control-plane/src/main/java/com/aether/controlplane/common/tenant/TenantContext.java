@@ -9,8 +9,8 @@ public final class TenantContext {
     private TenantContext() {
     }
 
-    public static void set(UUID orgId, UUID userId) {
-        HOLDER.set(new Ctx(orgId, userId));
+    public static void set(UUID tenantId, UUID userId) {
+        HOLDER.set(new Ctx(tenantId, userId));
     }
 
     public static Ctx get() {
@@ -21,6 +21,6 @@ public final class TenantContext {
         HOLDER.remove();
     }
 
-    public record Ctx(UUID orgId, UUID userId) {
+    public record Ctx(UUID tenantId, UUID userId) {
     }
 }

@@ -14,11 +14,11 @@ import java.util.UUID;
 
 public class TenantContextFilter extends OncePerRequestFilter {
 
-    private static final String ORG_HEADER = "X-Organization-Id";
+    private static final String TENANT_HEADER = "X-Tenant-Id";
 
-    private final OrganizationMembershipPort membership;
+    private final TenantAccessPort membership;
 
-    public TenantContextFilter(OrganizationMembershipPort membership) {
+    public TenantContextFilter(TenantAccessPort membership) {
         this.membership = membership;
     }
 
@@ -31,20 +31,20 @@ public class TenantContextFilter extends OncePerRequestFilter {
                 UUID userId = principal.getUserId();
                 TenantContext.set(null, userId);
 
-                String header = request.getHeader(ORG_HEADER);
+                String header = request.getHeader(TENANT_HEADER);
                 if (header != null && !header.isBlank()) {
-                    UUID orgId;
+                    UUID tenantId;
                     try {
-                        orgId = UUID.fromString(header.trim());
+                        tenantId = UUID.fromString(header.trim());
                     } catch (IllegalArgumentException e) {
                         response.sendError(HttpStatus.BAD_REQUEST.value(), "Invalid organization id");
                         return;
                     }
-                    if (!membership.isMember(orgId, userId)) {
+                    if (!membership.hasAccess(tenantId, userId)) {
                         response.sendError(HttpStatus.FORBIDDEN.value(), "Not a member of this organization");
                         return;
                     }
-                    TenantContext.set(orgId, userId);
+                    TenantContext.set(tenantId, userId);
                 }
             }
             chain.doFilter(request, response);

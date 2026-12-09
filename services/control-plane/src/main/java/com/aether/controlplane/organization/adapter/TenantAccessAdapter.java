@@ -1,6 +1,6 @@
 package com.aether.controlplane.organization.adapter;
 
-import com.aether.controlplane.common.tenant.OrganizationMembershipPort;
+import com.aether.controlplane.common.tenant.TenantAccessPort;
 import com.aether.controlplane.organization.repository.OrganizationMemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -10,13 +10,13 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-class OrganizationMembershipAdapter implements OrganizationMembershipPort {
+class TenantAccessAdapter implements TenantAccessPort {
 
     private final OrganizationMemberRepository members;
 
     @Override
     @Transactional(readOnly = true)
-    public boolean isMember(UUID organizationId, UUID userId) {
-        return members.existsByOrganizationIdAndUserId(organizationId, userId);
+    public boolean hasAccess(UUID tenantId, UUID userId) {
+        return members.existsByOrganizationIdAndUserId(tenantId, userId);
     }
 }
