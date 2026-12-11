@@ -59,7 +59,7 @@ The architecture will prioritize modularity, scalability, reliability, security,
 
 ## Project Status
 
-**Status:** Planning / Initial Development
+**Status:** Initial Development
 
 Aether is under active development. Features, architecture, and technology choices may evolve as implementation progresses.
 
