@@ -27,8 +27,47 @@ spring:
     user: ${DB_OWNER_USERNAME}
     password: ${DB_OWNER_PASSWORD}
 
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope:
+              - email
+              - profile
+            redirect-uri: ${GOOGLE_REDIRECT_URI}
+          github:
+            client-id: ${GITHUB_CLIENT_ID}
+            client-secret: ${GITHUB_CLIENT_SECRET}
+            scope:
+              - read:user
+              - user:email
+            redirect-uri: ${GITHUB_REDIRECT_URI}
+        provider:
+          google:
+            authorization-uri: ${GOOGLE_AUTHORIZATION_URI}
+            token-uri: ${GOOGLE_TOKEN_URI}
+            user-info-uri: ${GOOGLE_USER_INFO_URI}
+            user-name-attribute: ${GOOGLE_USER_NAME_ATTRIBUTE}
+          github:
+            authorization-uri: ${GITHUB_AUTHORIZATION_URI}
+            token-uri: ${GITHUB_TOKEN_URI}
+            user-info-uri: ${GITHUB_USER_INFO_URI}
+            user-name-attribute: ${GITHUB_USER_NAME_ATTRIBUTE}
+
+server:
+  forward-headers-strategy: framework
+
 aether:
-  cleanup:
-    token-retention: 7d
-    batch-size: 1000
-    cron: 0 15 3 * * *
+  frontend-url: ${FRONTEND_URL}
+  cookie-secure: false
+  cookie-same-site: Lax
+
+jwt:
+  secret: ${JWT_SECRET}
+  issuer: aether-control-plane
+  access-ttl: 15m
+  refresh-ttl: 30d
+  refresh-reuse-grace: 10s
