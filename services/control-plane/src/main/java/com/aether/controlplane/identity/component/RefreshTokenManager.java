@@ -30,7 +30,7 @@ public class RefreshTokenManager {
 
     @Transactional
     public IssuedRefreshTokenDTO issue(UUID userId, UUID familyId) {
-        User user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User"));
 
         String rawToken = TokenHasher.newOpaqueToken();
         RefreshToken token = buildToken(user, familyId != null ? familyId : UUID.randomUUID(), rawToken);
@@ -42,9 +42,13 @@ public class RefreshTokenManager {
     public RotatedRefreshTokenDTO rotate(String rawToken) {
         Instant now = Instant.now();
 
-        RefreshToken current = refreshTokenRepository.findByTokenHashForUpdate(TokenHasher.sha256Hex(rawToken)).orElseThrow(AuthException::tokenInvalid);
+        RefreshToken current = refreshTokenRepository.findByTokenHashForUpdate(TokenHasher.sha256Hex(rawToken))
+            .orElseThrow(AuthException::tokenInvalid);
 
         if (current.getRevokedAt() != null) {
+            if (wasJustRotated(current, now)) {
+                throw AuthException.tokenInvalid();
+            }
             handleTokenReuse(current, now);
             throw AuthException.refreshTokenReused();
         }
@@ -67,13 +71,20 @@ public class RefreshTokenManager {
         refreshTokenRepository.revokeAllByUser(userId, Instant.now());
     }
 
+    private boolean wasJustRotated(RefreshToken token, Instant now) {
+        return token.getReplacedBy() != null
+            && token.getRevokedAt().isAfter(now.minus(jwtProperties.refreshReuseGrace()));
+    }
+
     private RefreshToken buildToken(User user, UUID familyId, String rawToken) {
-        return RefreshTokenMapper.toEntity(user, familyId, TokenHasher.sha256Hex(rawToken), Instant.now().plus(jwtProperties.refreshTtl()));
+        return RefreshTokenMapper.toEntity(
+            user, familyId, TokenHasher.sha256Hex(rawToken), Instant.now().plus(jwtProperties.refreshTtl()));
     }
 
     private void handleTokenReuse(RefreshToken token, Instant now) {
         int revoked = refreshTokenRepository.revokeFamily(token.getFamilyId(), now);
-        log.warn("Refresh token reuse detected for user {}, family {} revoked ({} tokens)", token.getUser().getId(), token.getFamilyId(), revoked);
+        log.warn("Refresh token reuse detected for user {}, family {} revoked ({} tokens)",
+            token.getUser().getId(), token.getFamilyId(), revoked);
     }
 
     private RotatedRefreshTokenDTO createReplacementToken(RefreshToken current, Instant now) {

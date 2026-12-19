@@ -67,15 +67,24 @@ public class OAuth2LoginServiceImpl implements OAuth2LoginService {
         if (identity.isPresent()) {
             UserIdentity existingIdentity = identity.get();
             existingIdentity.setLastLoginAt(now);
-
-            return existingIdentity.getUser();
+            return userRepository.findById(existingIdentity.getUser().getId())
+                .orElseThrow(AuthException::unauthenticated);
         }
 
         validateVerifiedEmail(profile);
         String email = normalizeEmail(profile.email());
-        User user = findUserByEmail(email).orElseGet(() -> createUser(profile, email, now));
-
+        User user = findUserByEmail(email)
+            .map(existing -> claimIfUnverified(existing, now)).orElseGet(() -> createUser(profile, email, now));
         createIdentity(user, profile, now);
+        return user;
+    }
+
+    private User claimIfUnverified(User user, Instant now) {
+        if (!user.isEmailVerified()) {
+            user.setEmailVerifiedAt(now);
+            user.setPasswordHash(null);
+            refreshTokenManager.revokeAllForUser(user.getId());
+        }
         return user;
     }
 
@@ -97,8 +106,7 @@ public class OAuth2LoginServiceImpl implements OAuth2LoginService {
         return userRepository.findByEmail(email);
     }
 
-    private User createUser(OAuthProfileDTO profile, String email, Instant now
-    ) {
+    private User createUser(OAuthProfileDTO profile, String email, Instant now) {
         User user = UserMapper.toNewOAuthUser(profile, email, now);
         return userRepository.save(user);
     }

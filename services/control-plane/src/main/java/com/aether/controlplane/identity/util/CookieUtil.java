@@ -1,61 +1,57 @@
 package com.aether.controlplane.identity.util;
 
+import com.aether.controlplane.identity.security.JwtProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
+
 @Component
 public class CookieUtil {
 
-    @Value("${jwt.refresh-token-expiration-days}")
-    private int refreshTokenExpirationDays;
+    public static final String ACCESS_COOKIE = "access_token";
+    public static final String REFRESH_COOKIE = "refresh_token";
+    private static final String REFRESH_PATH = "/api/v1/auth";
+    private final JwtProperties jwtProperties;
+    private final boolean cookieSecure;
+    private final String cookieSameSite;
 
-    @Value("${jwt.access-token-expiration-minutes}")
-    private int accessTokenExpirationMinutes;
-
-    @Value("${app.cookie-secure}")
-    private boolean cookieSecure;
-
-    @Value("${app.cookie-same-site}")
-    private String cookieSameSite;
+    public CookieUtil(JwtProperties jwtProperties,
+                      @Value("${aether.security.cookie.secure}") boolean cookieSecure,
+                      @Value("${aether.security.cookie.same-site}") String cookieSameSite) {
+        this.jwtProperties = jwtProperties;
+        this.cookieSecure = cookieSecure;
+        this.cookieSameSite = cookieSameSite;
+    }
 
     public ResponseCookie createAccessCookie(String token) {
-        return ResponseCookie.from("access_token", token)
-            .httpOnly(true)
-            .secure(cookieSecure)
-            .path("/")
-            .maxAge(accessTokenExpirationMinutes * 60L)
-            .sameSite(cookieSameSite)
-            .build();
+        return build(ACCESS_COOKIE, token, "/", cookieSameSite, jwtProperties.accessTtl());
     }
 
     public ResponseCookie createRefreshCookie(String token) {
-        return ResponseCookie.from("refresh_token", token)
-            .httpOnly(true)
-            .secure(cookieSecure)
-            .path("/")
-            .maxAge(refreshTokenExpirationDays * 24L * 60L * 60L)
-            .sameSite(cookieSameSite)
-            .build();
+        return build(REFRESH_COOKIE, token, REFRESH_PATH, refreshSameSite(), jwtProperties.refreshTtl());
     }
 
     public ResponseCookie clearAccessCookie() {
-        return ResponseCookie.from("access_token", "")
-            .httpOnly(true)
-            .secure(cookieSecure)
-            .path("/")
-            .sameSite(cookieSameSite)
-            .maxAge(0)
-            .build();
+        return build(ACCESS_COOKIE, "", "/", cookieSameSite, Duration.ZERO);
     }
 
     public ResponseCookie clearRefreshCookie() {
-        return ResponseCookie.from("refresh_token", "")
+        return build(REFRESH_COOKIE, "", REFRESH_PATH, refreshSameSite(), Duration.ZERO);
+    }
+
+    private String refreshSameSite() {
+        return "None".equalsIgnoreCase(cookieSameSite) ? "None" : "Strict";
+    }
+
+    private ResponseCookie build(String name, String value, String path, String sameSite, Duration maxAge) {
+        return ResponseCookie.from(name, value)
             .httpOnly(true)
             .secure(cookieSecure)
-            .path("/")
-            .sameSite(cookieSameSite)
-            .maxAge(0)
+            .path(path)
+            .sameSite(sameSite)
+            .maxAge(maxAge)
             .build();
     }
 }

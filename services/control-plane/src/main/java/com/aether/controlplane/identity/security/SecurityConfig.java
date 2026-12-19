@@ -1,7 +1,5 @@
 package com.aether.controlplane.identity.security;
 
-import com.aether.controlplane.identity.exception.CustomAccessDeniedHandler;
-import com.aether.controlplane.identity.exception.CustomAuthenticationEntryPoint;
 import com.aether.controlplane.identity.handler.OAuth2FailureHandler;
 import com.aether.controlplane.identity.handler.OAuth2SuccessHandler;
 import com.aether.controlplane.identity.service.UserService;
@@ -41,15 +39,14 @@ public class SecurityConfig {
                                             UserService userService,
                                             OAuth2SuccessHandler oAuth2SuccessHandler,
                                             OAuth2FailureHandler oAuth2FailureHandler,
-                                            CustomAuthenticationEntryPoint authenticationEntryPoint,
-                                            CustomAccessDeniedHandler accessDeniedHandler) throws Exception {
+                                            DelegatingSecurityErrorHandler securityErrorHandler) throws Exception {
         http
             .cors(Customizer.withDefaults())
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex
-                .authenticationEntryPoint(authenticationEntryPoint)
-                .accessDeniedHandler(accessDeniedHandler))
+                .authenticationEntryPoint(securityErrorHandler)
+                .accessDeniedHandler(securityErrorHandler))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                 .anyRequest().authenticated())
@@ -60,6 +57,8 @@ public class SecurityConfig {
                 .failureHandler(oAuth2FailureHandler))
             .addFilterBefore(new JwtAuthFilter(jwtTokenProvider, userService),
                 UsernamePasswordAuthenticationFilter.class);
+        // TODO when the organization module exists:
+        // .addFilterAfter(new TenantContextFilter(tenantAccessPort), JwtAuthFilter.class)
 
         return http.build();
     }
