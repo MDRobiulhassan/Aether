@@ -2,6 +2,8 @@ package com.aether.controlplane.identity.serviceimpl;
 
 import com.aether.controlplane.identity.component.RefreshTokenManager;
 import com.aether.controlplane.identity.dto.internal.AuthTokensDTO;
+import com.aether.controlplane.identity.dto.internal.IssuedRefreshTokenDTO;
+import com.aether.controlplane.identity.dto.internal.RotatedRefreshTokenDTO;
 import com.aether.controlplane.identity.entity.User;
 import com.aether.controlplane.identity.enums.UserStatus;
 import com.aether.controlplane.identity.exception.AuthException;
@@ -25,14 +27,14 @@ public class SessionServiceImpl implements SessionService {
     @Override
     @Transactional
     public AuthTokensDTO startSession(UUID userId) {
-        var refresh = refreshTokenManager.issue(userId, null);
+        IssuedRefreshTokenDTO refresh = refreshTokenManager.issue(userId, null);
         return new AuthTokensDTO(jwtTokenProvider.generateAccessToken(userId), refresh.rawToken());
     }
 
     @Override
     @Transactional(noRollbackFor = AuthException.class)
     public AuthTokensDTO refresh(String rawRefreshToken) {
-        var rotated = refreshTokenManager.rotate(rawRefreshToken);
+        RotatedRefreshTokenDTO rotated = refreshTokenManager.rotate(rawRefreshToken);
 
         User user = userRepository.findById(rotated.userId()).orElseThrow(AuthException::tokenInvalid);
 

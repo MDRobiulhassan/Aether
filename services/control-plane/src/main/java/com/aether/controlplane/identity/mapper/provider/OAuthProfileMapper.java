@@ -12,10 +12,14 @@ import java.util.Locale;
 public class OAuthProfileMapper {
 
     public OAuthProfileDTO from(String registrationId, OAuth2User user) {
-        if (!"google".equals(registrationId.toLowerCase(Locale.ROOT))) {
-            throw AuthException.unauthenticated();
-        }
+        return switch (registrationId.toLowerCase(Locale.ROOT)) {
+            case "google" -> fromGoogle(user);
+            case "github" -> fromGithub(user);
+            default -> throw AuthException.unauthenticated();
+        };
+    }
 
+    private OAuthProfileDTO fromGoogle(OAuth2User user) {
         return new OAuthProfileDTO(
             AuthProvider.GOOGLE,
             user.getAttribute("sub"),
@@ -23,6 +27,21 @@ public class OAuthProfileMapper {
             Boolean.TRUE.equals(user.getAttribute("email_verified")),
             user.getAttribute("name"),
             user.getAttribute("picture")
+        );
+    }
+
+    private OAuthProfileDTO fromGithub(OAuth2User user) {
+        Object id = user.getAttribute("id");
+        String name = user.getAttribute("name");
+        String login = user.getAttribute("login");
+
+        return new OAuthProfileDTO(
+            AuthProvider.GITHUB,
+            id == null ? null : id.toString(),
+            user.getAttribute("email"),
+            Boolean.TRUE.equals(user.getAttribute("email_verified")),
+            name != null && !name.isBlank() ? name : login,
+            user.getAttribute("avatar_url")
         );
     }
 }

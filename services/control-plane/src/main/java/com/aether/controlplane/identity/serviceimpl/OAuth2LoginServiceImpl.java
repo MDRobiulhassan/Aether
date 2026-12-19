@@ -2,6 +2,7 @@ package com.aether.controlplane.identity.serviceimpl;
 
 import com.aether.controlplane.identity.component.RefreshTokenManager;
 import com.aether.controlplane.identity.dto.internal.AuthTokensDTO;
+import com.aether.controlplane.identity.dto.internal.IssuedRefreshTokenDTO;
 import com.aether.controlplane.identity.dto.internal.OAuthProfileDTO;
 import com.aether.controlplane.identity.entity.User;
 import com.aether.controlplane.identity.entity.UserIdentity;
@@ -44,7 +45,7 @@ public class OAuth2LoginServiceImpl implements OAuth2LoginService {
         User user = resolveUser(profile);
         validateUserStatus(user);
 
-        var refresh = refreshTokenManager.issue(user.getId(), null);
+        IssuedRefreshTokenDTO refresh = refreshTokenManager.issue(user.getId(), null);
         return new AuthTokensDTO(jwtTokenProvider.generateAccessToken(user.getId()), refresh.rawToken());
     }
 

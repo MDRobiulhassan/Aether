@@ -2,6 +2,7 @@ package com.aether.controlplane.identity.security;
 
 import com.aether.controlplane.identity.handler.OAuth2FailureHandler;
 import com.aether.controlplane.identity.handler.OAuth2SuccessHandler;
+import com.aether.controlplane.identity.service.CustomOAuth2UserService;
 import com.aether.controlplane.identity.service.UserService;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -39,6 +40,7 @@ public class SecurityConfig {
                                             UserService userService,
                                             OAuth2SuccessHandler oAuth2SuccessHandler,
                                             OAuth2FailureHandler oAuth2FailureHandler,
+                                            CustomOAuth2UserService customOAuth2UserService,
                                             DelegatingSecurityErrorHandler securityErrorHandler) throws Exception {
         http
             .cors(Customizer.withDefaults())
@@ -53,6 +55,7 @@ public class SecurityConfig {
             .oauth2Login(oauth -> oauth
                 .authorizationEndpoint(e -> e.baseUri("/api/v1/auth/oauth2"))
                 .redirectionEndpoint(e -> e.baseUri("/api/v1/auth/oauth2/callback/*"))
+                .userInfoEndpoint(u -> u.userService(customOAuth2UserService))
                 .successHandler(oAuth2SuccessHandler)
                 .failureHandler(oAuth2FailureHandler))
             .addFilterBefore(new JwtAuthFilter(jwtTokenProvider, userService),
