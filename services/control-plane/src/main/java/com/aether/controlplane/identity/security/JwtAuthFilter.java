@@ -1,6 +1,7 @@
 package com.aether.controlplane.identity.security;
 
 import com.aether.controlplane.identity.service.UserService;
+import com.aether.controlplane.identity.util.CookieUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -28,7 +29,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
 
-    public static final String ACCESS_COOKIE = "access_token";
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtTokenProvider jwtTokenProvider;
@@ -41,8 +41,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
             resolveToken(request)
-                    .flatMap(jwtTokenProvider::parseAccessToken)
-                    .ifPresent(userId -> authenticate(userId, request));
+                .flatMap(jwtTokenProvider::parseAccessToken)
+                .ifPresent(userId -> authenticate(userId, request));
         }
         chain.doFilter(request, response);
     }
@@ -53,8 +53,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (!details.isEnabled()) {
                 return;
             }
-            var authentication = UsernamePasswordAuthenticationToken.authenticated(
-                    details, null, details.getAuthorities());
+            UsernamePasswordAuthenticationToken  authentication = UsernamePasswordAuthenticationToken.authenticated(
+                details, null, details.getAuthorities());
             authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
             SecurityContext context = SecurityContextHolder.createEmptyContext();
@@ -71,9 +71,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String token = header.substring(BEARER_PREFIX.length()).trim();
             return token.isEmpty() ? Optional.empty() : Optional.of(token);
         }
-        Cookie cookie = WebUtils.getCookie(request, ACCESS_COOKIE);
+        Cookie cookie = WebUtils.getCookie(request, CookieUtil.ACCESS_COOKIE);
         return Optional.ofNullable(cookie)
-                .map(Cookie::getValue)
-                .filter(v -> !v.isBlank());
+            .map(Cookie::getValue)
+            .filter(v -> !v.isBlank());
     }
 }
