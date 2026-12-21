@@ -1,4 +1,4 @@
-package com.aether.controlplane.identity.security;
+package com.aether.controlplane.identity.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

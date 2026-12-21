@@ -1,13 +1,17 @@
 package com.aether.controlplane.identity.controller;
 
 import com.aether.controlplane.identity.dto.internal.AuthTokensDTO;
-import com.aether.controlplane.identity.dto.request.*;
+import com.aether.controlplane.identity.dto.request.LoginRequest;
+import com.aether.controlplane.identity.dto.request.SignupRequest;
+import com.aether.controlplane.identity.dto.request.EmailRequest;
+import com.aether.controlplane.identity.dto.request.ResetPasswordRequest;
+import com.aether.controlplane.identity.dto.request.VerifyEmailRequest;
 import com.aether.controlplane.identity.security.AuthenticationCookieWriter;
 import com.aether.controlplane.identity.service.AuthService;
 import com.aether.controlplane.identity.service.EmailVerificationService;
 import com.aether.controlplane.identity.service.PasswordResetService;
 import com.aether.controlplane.identity.service.SessionService;
-import com.aether.controlplane.identity.util.CookieUtil;
+import com.aether.controlplane.identity.security.CookieUtil;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

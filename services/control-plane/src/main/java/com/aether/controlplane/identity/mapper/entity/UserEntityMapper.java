@@ -8,7 +8,7 @@ import lombok.experimental.UtilityClass;
 import java.time.Instant;
 
 @UtilityClass
-public class UserMapper {
+public class UserEntityMapper {
 
     public static User toNewOAuthUser(OAuthProfileDTO profile, String email, Instant now) {
         User user = new User();

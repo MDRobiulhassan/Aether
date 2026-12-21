@@ -1,7 +1,7 @@
 package com.aether.controlplane.identity.component;
 
 import com.aether.controlplane.common.exception.ResourceNotFoundException;
-import com.aether.controlplane.identity.dto.internal.IssuedRefreshTokenDTO;
+import com.aether.controlplane.identity.config.JwtProperties;
 import com.aether.controlplane.identity.dto.internal.RotatedRefreshTokenDTO;
 import com.aether.controlplane.identity.entity.RefreshToken;
 import com.aether.controlplane.identity.entity.User;
@@ -9,8 +9,6 @@ import com.aether.controlplane.identity.exception.AuthException;
 import com.aether.controlplane.identity.mapper.entity.RefreshTokenMapper;
 import com.aether.controlplane.identity.repository.RefreshTokenRepository;
 import com.aether.controlplane.identity.repository.UserRepository;
-import com.aether.controlplane.identity.security.JwtProperties;
-import com.aether.controlplane.identity.security.TokenHasher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -29,13 +27,11 @@ public class RefreshTokenManager {
     private final JwtProperties jwtProperties;
 
     @Transactional
-    public IssuedRefreshTokenDTO issue(UUID userId, UUID familyId) {
+    public String issue(UUID userId) {
         User user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User"));
-
         String rawToken = TokenHasher.newOpaqueToken();
-        RefreshToken token = buildToken(user, familyId != null ? familyId : UUID.randomUUID(), rawToken);
-        RefreshToken savedToken = refreshTokenRepository.save(token);
-        return new IssuedRefreshTokenDTO(rawToken, savedToken);
+        refreshTokenRepository.save(buildToken(user, UUID.randomUUID(), rawToken));
+        return rawToken;
     }
 
     @Transactional(noRollbackFor = AuthException.class)

@@ -1,7 +1,6 @@
 package com.aether.controlplane.identity.security;
 
 import com.aether.controlplane.identity.service.UserService;
-import com.aether.controlplane.identity.util.CookieUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;

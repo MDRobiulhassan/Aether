@@ -1,7 +1,5 @@
 package com.aether.controlplane.identity.dto.response;
 
-import com.aether.controlplane.identity.entity.User;
-
 import java.util.UUID;
 
 public record UserResponse(
@@ -11,14 +9,4 @@ public record UserResponse(
     String avatarUrl,
     boolean emailVerified
 ) {
-
-    public static UserResponse from(User user) {
-        return new UserResponse(
-            user.getId(),
-            user.getName(),
-            user.getEmail(),
-            user.getAvatarUrl(),
-            user.isEmailVerified()
-        );
-    }
 }

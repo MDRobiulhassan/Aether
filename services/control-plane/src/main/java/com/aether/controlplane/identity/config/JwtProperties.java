@@ -1,4 +1,4 @@
-package com.aether.controlplane.identity.security;
+package com.aether.controlplane.identity.config;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

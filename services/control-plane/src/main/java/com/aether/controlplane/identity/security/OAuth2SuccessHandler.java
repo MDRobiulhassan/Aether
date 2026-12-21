@@ -1,7 +1,6 @@
-package com.aether.controlplane.identity.handler;
+package com.aether.controlplane.identity.security;
 
 import com.aether.controlplane.identity.dto.internal.AuthTokensDTO;
-import com.aether.controlplane.identity.security.AuthenticationCookieWriter;
 import com.aether.controlplane.identity.service.OAuth2LoginService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

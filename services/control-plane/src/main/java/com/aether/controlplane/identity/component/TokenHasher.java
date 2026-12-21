@@ -1,4 +1,4 @@
-package com.aether.controlplane.identity.security;
+package com.aether.controlplane.identity.component;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

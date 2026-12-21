@@ -1,6 +1,5 @@
 package com.aether.controlplane.identity.security;
 
-import com.aether.controlplane.identity.util.CookieUtil;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;

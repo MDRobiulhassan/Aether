@@ -1,6 +1,6 @@
-package com.aether.controlplane.identity.util;
+package com.aether.controlplane.identity.security;
 
-import com.aether.controlplane.identity.security.JwtProperties;
+import com.aether.controlplane.identity.config.JwtProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;

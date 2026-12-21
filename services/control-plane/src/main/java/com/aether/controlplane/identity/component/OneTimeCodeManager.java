@@ -3,10 +3,13 @@ package com.aether.controlplane.identity.component;
 import com.aether.controlplane.identity.entity.OneTimeCode;
 import com.aether.controlplane.identity.entity.User;
 import com.aether.controlplane.identity.enums.OtpPurpose;
+import com.aether.controlplane.identity.event.OtpIssuedEvent;
 import com.aether.controlplane.identity.exception.AuthException;
+import com.aether.controlplane.identity.mapper.entity.OneTimeCodeMapper;
+import com.aether.controlplane.identity.config.OtpProperties;
 import com.aether.controlplane.identity.repository.OneTimeCodeRepository;
-import com.aether.controlplane.identity.security.OtpProperties;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,38 +31,39 @@ public class OneTimeCodeManager {
     private static final int CODE_BOUND = 1_000_000;
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private final OneTimeCodeRepository repository;
-    private final OtpProperties properties;
-    private final OtpMailSender mailSender;
+    private final OneTimeCodeRepository otpRepository;
+    private final OtpProperties otpProperties;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public void issue(User user, OtpPurpose purpose) {
         Instant now = Instant.now();
-        Instant cooldownStart = now.minus(properties.resendCooldown());
-        if (repository.existsByUserIdAndPurposeAndCreatedAtAfter(user.getId(), purpose, cooldownStart)) {
+        Instant cooldownStart = now.minus(otpProperties.resendCooldown());
+        if (otpRepository.existsByUserIdAndPurposeAndCreatedAtAfter(
+            user.getId(), purpose, cooldownStart)) {
             return;
         }
-        repository.invalidateActive(user.getId(), purpose, now);
+        otpRepository.invalidateActive(user.getId(), purpose, now);
 
         String rawCode = String.format("%06d", RANDOM.nextInt(CODE_BOUND));
-        OneTimeCode code = new OneTimeCode();
-        code.setUser(user);
-        code.setPurpose(purpose);
-        code.setCodeHash(hash(user.getId(), purpose, rawCode));
-        code.setExpiresAt(now.plus(properties.ttl()));
-        repository.save(code);
-
-        mailSender.send(user.getEmail(), purpose, rawCode, properties.ttl());
+        OneTimeCode code = OneTimeCodeMapper.toEntity(
+            user,
+            purpose,
+            hash(user.getId(), purpose, rawCode),
+            now.plus(otpProperties.ttl())
+        );
+        otpRepository.save(code);
+        events.publishEvent(new OtpIssuedEvent(user.getEmail(), purpose, rawCode, otpProperties.ttl()));
     }
 
     @Transactional(noRollbackFor = AuthException.class)
     public void consume(UUID userId, OtpPurpose purpose, String rawCode) {
         Instant now = Instant.now();
-        OneTimeCode code = repository.findActiveForUpdate(userId, purpose, now).stream()
+        OneTimeCode code = otpRepository.findActiveForUpdate(userId, purpose, now).stream()
             .findFirst()
             .orElseThrow(AuthException::oneTimeTokenInvalid);
 
-        if (code.getAttempts() >= properties.maxAttempts()) {
+        if (code.getAttempts() >= otpProperties.maxAttempts()) {
             throw AuthException.oneTimeTokenInvalid();
         }
         if (!matches(code, userId, purpose, rawCode)) {
@@ -78,7 +82,7 @@ public class OneTimeCodeManager {
     private String hash(UUID userId, OtpPurpose purpose, String rawCode) {
         try {
             Mac mac = Mac.getInstance(HMAC_ALGORITHM);
-            mac.init(new SecretKeySpec(properties.pepper().getBytes(StandardCharsets.UTF_8), HMAC_ALGORITHM));
+            mac.init(new SecretKeySpec(otpProperties.pepper().getBytes(StandardCharsets.UTF_8), HMAC_ALGORITHM));
             byte[] digest = mac.doFinal((userId + ":" + purpose + ":" + rawCode).getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (GeneralSecurityException e) {

@@ -1,15 +1,16 @@
-package com.aether.controlplane.identity.security;
+package com.aether.controlplane.identity.config;
 
-import com.aether.controlplane.identity.handler.OAuth2FailureHandler;
-import com.aether.controlplane.identity.handler.OAuth2SuccessHandler;
+import com.aether.controlplane.identity.security.DelegatingSecurityErrorHandler;
+import com.aether.controlplane.identity.security.OAuth2FailureHandler;
+import com.aether.controlplane.identity.security.OAuth2SuccessHandler;
+import com.aether.controlplane.identity.security.JwtAuthFilter;
+import com.aether.controlplane.identity.security.JwtTokenProvider;
 import com.aether.controlplane.identity.service.CustomOAuth2UserService;
 import com.aether.controlplane.identity.service.UserService;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -66,10 +67,5 @@ public class SecurityConfig {
         // .addFilterAfter(new TenantContextFilter(tenantAccessPort), JwtAuthFilter.class)
 
         return http.build();
-    }
-
-    @Bean
-    AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
-        return config.getAuthenticationManager();
     }
 }

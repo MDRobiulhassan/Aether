@@ -1,13 +1,13 @@
 package com.aether.controlplane.identity.serviceimpl;
 
-import com.aether.controlplane.identity.component.OneTimeCodeManager;
-import com.aether.controlplane.identity.component.PasswordHasher;
-import com.aether.controlplane.identity.component.RefreshTokenManager;
 import com.aether.controlplane.identity.dto.request.ResetPasswordRequest;
 import com.aether.controlplane.identity.entity.User;
 import com.aether.controlplane.identity.enums.OtpPurpose;
 import com.aether.controlplane.identity.enums.UserStatus;
 import com.aether.controlplane.identity.exception.AuthException;
+import com.aether.controlplane.identity.component.PasswordHasher;
+import com.aether.controlplane.identity.component.OneTimeCodeManager;
+import com.aether.controlplane.identity.component.RefreshTokenManager;
 import com.aether.controlplane.identity.repository.UserRepository;
 import com.aether.controlplane.identity.service.PasswordResetService;
 import lombok.RequiredArgsConstructor;
@@ -36,16 +36,32 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     @Override
     @Transactional(noRollbackFor = AuthException.class)
     public void reset(ResetPasswordRequest request) {
-        User user = userRepository.findByEmail(User.normalizeEmail(request.email()))
-            .filter(found -> found.getStatus() == UserStatus.ACTIVE)
+        User user = findActiveUser(request.email());
+
+        oneTimeCodes.consume(
+            user.getId(),
+            OtpPurpose.PASSWORD_RESET,
+            request.code()
+        );
+
+        updatePassword(user, request);
+        refreshTokenManager.revokeAllForUser(user.getId());
+    }
+
+    private User findActiveUser(String email) {
+        return userRepository.findByEmail(User.normalizeEmail(email))
+            .filter(user -> user.getStatus() == UserStatus.ACTIVE)
             .orElseThrow(AuthException::oneTimeTokenInvalid);
+    }
 
-        oneTimeCodes.consume(user.getId(), OtpPurpose.PASSWORD_RESET, request.code());
+    private void updatePassword(User user, ResetPasswordRequest request) {
+        user.setPasswordHash(passwordHasher.hashConfirmed(
+            request.newPassword(),
+            request.confirmPassword()
+        ));
 
-        user.setPasswordHash(passwordHasher.hashConfirmed(request.newPassword(), request.confirmPassword()));
         if (!user.isEmailVerified()) {
             user.setEmailVerifiedAt(Instant.now());
         }
-        refreshTokenManager.revokeAllForUser(user.getId());
     }
 }

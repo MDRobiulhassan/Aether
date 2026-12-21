@@ -1,5 +1,6 @@
 package com.aether.controlplane.identity.security;
 
+import com.aether.controlplane.identity.config.JwtProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.JwtParser;
