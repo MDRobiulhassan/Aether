@@ -59,9 +59,24 @@ The architecture will prioritize modularity, scalability, reliability, security,
 
 ## Project Status
 
-**Status:** Initial Development
+**Status:** Initial Development - Core Identity & Access Management
 
-Aether is under active development. Features, architecture, and technology choices may evolve as implementation progresses.
+The Control Plane is under active development, with the initial authentication and identity infrastructure implemented.
+
+### Completed
+- Email/password authentication
+- Google and GitHub OAuth integration
+- Email verification and password reset
+- JWT-based authentication with refresh-token rotation
+- Session and token revocation mechanisms
+- PostgreSQL integration with Flyway migrations
+- Distributed rate limiting with Redis
+
+### In Progress
+- Organization and project management
+- Tenant isolation and authorization
+
+Deployment management, distributed execution, workflow orchestration, observability, and AI-assisted operations remain planned capabilities.
 
 ---
 
