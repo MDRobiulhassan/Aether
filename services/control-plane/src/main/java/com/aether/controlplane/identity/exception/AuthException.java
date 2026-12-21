@@ -54,7 +54,7 @@ public final class AuthException extends ApiException {
     }
 
     public static AuthException oneTimeTokenInvalid() {
-        return new AuthException(ErrorCode.ONE_TIME_TOKEN_INVALID, "This link is invalid or has expired.");
+        return new AuthException(ErrorCode.ONE_TIME_TOKEN_INVALID, "This code is invalid or has expired.");
     }
 
     public static AuthException deviceAuthorizationPending() {

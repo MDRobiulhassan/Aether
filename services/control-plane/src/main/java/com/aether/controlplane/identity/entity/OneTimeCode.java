@@ -1,6 +1,7 @@
 package com.aether.controlplane.identity.entity;
 
 import com.aether.controlplane.common.entity.CreatedEntity;
+import com.aether.controlplane.identity.enums.OtpPurpose;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -12,22 +13,25 @@ import java.time.Instant;
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(name = "password_reset_tokens")
-public class PasswordResetToken extends CreatedEntity {
+@Table(name = "one_time_codes")
+public class OneTimeCode extends CreatedEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(nullable = false, unique = true, length = 64)
-    private String tokenHash;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private OtpPurpose purpose;
+
+    @Column(nullable = false, length = 64)
+    private String codeHash;
 
     @Column(nullable = false)
     private Instant expiresAt;
 
-    private Instant usedAt;
+    @Column(nullable = false)
+    private short attempts = 0;
 
-    public boolean isUsable(Instant now) {
-        return usedAt == null && expiresAt.isAfter(now);
-    }
+    private Instant usedAt;
 }

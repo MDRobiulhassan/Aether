@@ -1,0 +1,84 @@
+package com.aether.controlplane.identity.controller;
+
+import com.aether.controlplane.identity.dto.internal.AuthTokensDTO;
+import com.aether.controlplane.identity.dto.request.*;
+import com.aether.controlplane.identity.security.AuthenticationCookieWriter;
+import com.aether.controlplane.identity.service.AuthService;
+import com.aether.controlplane.identity.service.EmailVerificationService;
+import com.aether.controlplane.identity.service.PasswordResetService;
+import com.aether.controlplane.identity.service.SessionService;
+import com.aether.controlplane.identity.util.CookieUtil;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/v1/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AuthService authService;
+    private final SessionService sessionService;
+    private final EmailVerificationService emailVerificationService;
+    private final PasswordResetService passwordResetService;
+    private final AuthenticationCookieWriter cookieWriter;
+
+    @PostMapping("/signup")
+    public ResponseEntity<?> signup(@Valid @RequestBody SignupRequest request) {
+        authService.signup(request);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request,
+                                   HttpServletResponse response) {
+        AuthTokensDTO tokens = authService.login(request);
+        cookieWriter.addAuthCookies(response, tokens.accessToken(), tokens.refreshToken());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<?> refresh(
+        @CookieValue(name = CookieUtil.REFRESH_COOKIE, required = false) String refreshToken,
+        HttpServletResponse response) {
+        AuthTokensDTO tokens = sessionService.refresh(refreshToken);
+        cookieWriter.addAuthCookies(response, tokens.accessToken(), tokens.refreshToken());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(
+        @CookieValue(name = CookieUtil.REFRESH_COOKIE, required = false) String refreshToken,
+        HttpServletResponse response) {
+        sessionService.endSession(refreshToken);
+        cookieWriter.clearAuthCookies(response);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/verify-email")
+    public ResponseEntity<?> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        emailVerificationService.verify(request);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/verify-email/resend")
+    public ResponseEntity<?> resendVerification(@Valid @RequestBody EmailRequest request) {
+        emailVerificationService.resend(request.email());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@Valid @RequestBody EmailRequest request) {
+        passwordResetService.requestReset(request.email());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.reset(request);
+        return ResponseEntity.noContent().build();
+    }
+}

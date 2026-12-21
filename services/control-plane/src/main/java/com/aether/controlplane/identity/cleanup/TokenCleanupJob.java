@@ -15,8 +15,7 @@ import java.time.Instant;
 public class TokenCleanupJob {
 
     private static final String[] TABLES = {
-        "email_verification_tokens",
-        "password_reset_tokens",
+        "one_time_codes",
         "refresh_tokens"
     };
 

@@ -36,8 +36,12 @@ public class User extends SoftDeletableEntity {
 
     private Instant emailVerifiedAt;
 
+    public static String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+    }
+
     public void setEmail(String email) {
-        this.email = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+        this.email = normalizeEmail(email);
     }
 
     public boolean isEmailVerified() {
