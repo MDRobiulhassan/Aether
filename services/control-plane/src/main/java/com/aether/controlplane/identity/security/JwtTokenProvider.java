@@ -47,10 +47,14 @@ public class JwtTokenProvider {
                 .compact();
     }
 
-    public Optional<UUID> parseAccessToken(String token) {
+    public Optional<AccessTokenClaims> parseAccessToken(String token) {
         try {
             Claims claims = parser.parseSignedClaims(token).getPayload();
-            return Optional.of(UUID.fromString(claims.getSubject()));
+            Date issuedAt = claims.getIssuedAt();
+            if (issuedAt == null) {
+                return Optional.empty();
+            }
+            return Optional.of(new AccessTokenClaims(UUID.fromString(claims.getSubject()), issuedAt.toInstant()));
         } catch (JwtException | IllegalArgumentException e) {
             log.debug("Rejected access token: {}", e.getMessage());
             return Optional.empty();

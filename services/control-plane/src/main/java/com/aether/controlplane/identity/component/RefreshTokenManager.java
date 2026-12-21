@@ -58,13 +58,18 @@ public class RefreshTokenManager {
 
     @Transactional
     public void revokeFamilyOf(String rawToken) {
-        refreshTokenRepository.findByTokenHash(TokenHasher.sha256Hex(rawToken))
-            .ifPresent(token -> refreshTokenRepository.revokeFamily(token.getFamilyId(), Instant.now()));
+        Instant now = Instant.now();
+        refreshTokenRepository.findByTokenHash(TokenHasher.sha256Hex(rawToken)).ifPresent(token -> {
+            refreshTokenRepository.revokeFamily(token.getFamilyId(), now);
+            token.getUser().setTokensValidAfter(now);
+        });
     }
 
     @Transactional
     public void revokeAllForUser(UUID userId) {
-        refreshTokenRepository.revokeAllByUser(userId, Instant.now());
+        Instant now = Instant.now();
+        refreshTokenRepository.revokeAllByUser(userId, now);
+        userRepository.findById(userId).ifPresent(user -> user.setTokensValidAfter(now));
     }
 
     private boolean wasJustRotated(RefreshToken token, Instant now) {
@@ -79,6 +84,7 @@ public class RefreshTokenManager {
 
     private void handleTokenReuse(RefreshToken token, Instant now) {
         int revoked = refreshTokenRepository.revokeFamily(token.getFamilyId(), now);
+        token.getUser().setTokensValidAfter(now);
         log.warn("Refresh token reuse detected for user {}, family {} revoked ({} tokens)",
             token.getUser().getId(), token.getFamilyId(), revoked);
     }

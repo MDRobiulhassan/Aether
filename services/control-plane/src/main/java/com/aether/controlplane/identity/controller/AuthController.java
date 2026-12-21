@@ -6,6 +6,7 @@ import com.aether.controlplane.identity.dto.request.SignupRequest;
 import com.aether.controlplane.identity.dto.request.EmailRequest;
 import com.aether.controlplane.identity.dto.request.ResetPasswordRequest;
 import com.aether.controlplane.identity.dto.request.VerifyEmailRequest;
+import com.aether.controlplane.identity.ratelimit.AuthRateLimiter;
 import com.aether.controlplane.identity.security.AuthenticationCookieWriter;
 import com.aether.controlplane.identity.service.AuthService;
 import com.aether.controlplane.identity.service.EmailVerificationService;
@@ -29,9 +30,11 @@ public class AuthController {
     private final EmailVerificationService emailVerificationService;
     private final PasswordResetService passwordResetService;
     private final AuthenticationCookieWriter cookieWriter;
+    private final AuthRateLimiter rateLimiter;
 
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@Valid @RequestBody SignupRequest request) {
+        rateLimiter.otpSend(request.email());
         authService.signup(request);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
@@ -39,6 +42,7 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request,
                                    HttpServletResponse response) {
+        rateLimiter.login(request.email());
         AuthTokensDTO tokens = authService.login(request);
         cookieWriter.addAuthCookies(response, tokens.accessToken(), tokens.refreshToken());
         return ResponseEntity.noContent().build();
@@ -64,24 +68,28 @@ public class AuthController {
 
     @PostMapping("/verify-email")
     public ResponseEntity<?> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        rateLimiter.otpVerify(request.email());
         emailVerificationService.verify(request);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/verify-email/resend")
     public ResponseEntity<?> resendVerification(@Valid @RequestBody EmailRequest request) {
+        rateLimiter.otpSend(request.email());
         emailVerificationService.resend(request.email());
         return ResponseEntity.accepted().build();
     }
 
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@Valid @RequestBody EmailRequest request) {
+        rateLimiter.otpSend(request.email());
         passwordResetService.requestReset(request.email());
         return ResponseEntity.accepted().build();
     }
 
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        rateLimiter.otpVerify(request.email());
         passwordResetService.reset(request);
         return ResponseEntity.noContent().build();
     }

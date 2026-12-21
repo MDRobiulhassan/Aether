@@ -1,12 +1,11 @@
 package com.aether.controlplane.identity.config;
 
-import com.aether.controlplane.identity.security.DelegatingSecurityErrorHandler;
-import com.aether.controlplane.identity.security.OAuth2FailureHandler;
-import com.aether.controlplane.identity.security.OAuth2SuccessHandler;
-import com.aether.controlplane.identity.security.JwtAuthFilter;
-import com.aether.controlplane.identity.security.JwtTokenProvider;
+import com.aether.controlplane.common.ratelimit.RateLimitPort;
+import com.aether.controlplane.identity.ratelimit.AuthRateLimitFilter;
+import com.aether.controlplane.identity.security.*;
 import com.aether.controlplane.identity.service.CustomOAuth2UserService;
 import com.aether.controlplane.identity.service.UserService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,6 +20,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @Configuration
 @EnableMethodSecurity
 @EnableConfigurationProperties({JwtProperties.class, OtpProperties.class})
+@RequiredArgsConstructor
 public class SecurityConfig {
 
     private static final String[] PUBLIC_ENDPOINTS = {
@@ -37,14 +37,16 @@ public class SecurityConfig {
         "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
     };
 
+    private final JwtTokenProvider jwtTokenProvider;
+    private final UserService userService;
+    private final RateLimitPort rateLimiter;
+    private final OAuth2SuccessHandler oAuth2SuccessHandler;
+    private final OAuth2FailureHandler oAuth2FailureHandler;
+    private final CustomOAuth2UserService customOAuth2UserService;
+    private final DelegatingSecurityErrorHandler securityErrorHandler;
+
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                            JwtTokenProvider jwtTokenProvider,
-                                            UserService userService,
-                                            OAuth2SuccessHandler oAuth2SuccessHandler,
-                                            OAuth2FailureHandler oAuth2FailureHandler,
-                                            CustomOAuth2UserService customOAuth2UserService,
-                                            DelegatingSecurityErrorHandler securityErrorHandler) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .cors(Customizer.withDefaults())
             .csrf(AbstractHttpConfigurer::disable)
@@ -62,10 +64,11 @@ public class SecurityConfig {
                 .successHandler(oAuth2SuccessHandler)
                 .failureHandler(oAuth2FailureHandler))
             .addFilterBefore(new JwtAuthFilter(jwtTokenProvider, userService),
-                UsernamePasswordAuthenticationFilter.class);
+                UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(new AuthRateLimitFilter(rateLimiter, securityErrorHandler),
+                JwtAuthFilter.class);
         // TODO when the organization module exists:
         // .addFilterAfter(new TenantContextFilter(tenantAccessPort), JwtAuthFilter.class)
-
         return http.build();
     }
 }

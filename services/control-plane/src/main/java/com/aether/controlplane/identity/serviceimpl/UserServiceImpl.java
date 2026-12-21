@@ -11,7 +11,6 @@ import com.aether.controlplane.identity.repository.UserRepository;
 import com.aether.controlplane.identity.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,7 +27,7 @@ public class UserServiceImpl implements UserService {
     private final UserDtoMapper userDtoMapper;
 
     @Override
-    public UserDetails loadUserById(UUID userId) {
+    public CustomUserDetails loadUserById(UUID userId) {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new UsernameNotFoundException("User not found"));
         return toUserDetails(user);
@@ -49,13 +48,14 @@ public class UserServiceImpl implements UserService {
         return userDtoMapper.toResponse(user);
     }
 
-    private UserDetails toUserDetails(User user) {
+    private CustomUserDetails toUserDetails(User user) {
         return new CustomUserDetails(
             user.getId(),
             user.getEmail(),
             user.getPasswordHash(),
             List.of(),
-            user.getStatus() == UserStatus.ACTIVE
+            user.getStatus() == UserStatus.ACTIVE,
+            user.getTokensValidAfter()
         );
     }
 

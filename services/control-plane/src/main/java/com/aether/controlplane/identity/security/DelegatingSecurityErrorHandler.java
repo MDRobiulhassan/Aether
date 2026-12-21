@@ -19,13 +19,17 @@ public class DelegatingSecurityErrorHandler implements AuthenticationEntryPoint,
         this.resolver = resolver;
     }
 
-    @Override
-    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException ex) {
+    public void resolve(HttpServletRequest request, HttpServletResponse response, Exception ex) {
         resolver.resolveException(request, response, null, ex);
     }
 
     @Override
+    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException ex) {
+        resolve(request, response, ex);
+    }
+
+    @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException ex) {
-        resolver.resolveException(request, response, null, ex);
+        resolve(request, response, ex);
     }
 }

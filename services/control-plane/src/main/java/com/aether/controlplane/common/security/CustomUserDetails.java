@@ -5,6 +5,8 @@ import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.UUID;
 
@@ -16,19 +18,21 @@ public class CustomUserDetails implements UserDetails, TenantPrincipal {
     private final String password;
     private final Collection<? extends GrantedAuthority> authorities;
     private final boolean enabled;
+    private final Instant tokensValidAfter;
 
     public CustomUserDetails(
         UUID id,
         String email,
         String password,
         Collection<? extends GrantedAuthority> authorities,
-        boolean enabled
+        boolean enabled, Instant tokensValidAfter
     ) {
         this.id = id;
         this.email = email;
         this.password = password;
         this.authorities = authorities;
         this.enabled = enabled;
+        this.tokensValidAfter = tokensValidAfter;
     }
 
     @Override
@@ -69,5 +73,10 @@ public class CustomUserDetails implements UserDetails, TenantPrincipal {
     @Override
     public boolean isCredentialsNonExpired() {
         return true;
+    }
+
+    public boolean isTokenRevoked(Instant issuedAt) {
+        return tokensValidAfter != null
+            && issuedAt.isBefore(tokensValidAfter.truncatedTo(ChronoUnit.SECONDS));
     }
 }

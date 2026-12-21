@@ -1,5 +1,6 @@
 package com.aether.controlplane.identity.security;
 
+import com.aether.controlplane.common.security.CustomUserDetails;
 import com.aether.controlplane.identity.service.UserService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -13,7 +14,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -21,7 +21,6 @@ import org.springframework.web.util.WebUtils;
 
 import java.io.IOException;
 import java.util.Optional;
-import java.util.UUID;
 
 
 @Slf4j
@@ -41,18 +40,18 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
             resolveToken(request)
                 .flatMap(jwtTokenProvider::parseAccessToken)
-                .ifPresent(userId -> authenticate(userId, request));
+                .ifPresent(claims -> authenticate(claims, request));
         }
         chain.doFilter(request, response);
     }
 
-    private void authenticate(UUID userId, HttpServletRequest request) {
+    private void authenticate(AccessTokenClaims claims, HttpServletRequest request) {
         try {
-            UserDetails details = userService.loadUserById(userId);
-            if (!details.isEnabled()) {
+            CustomUserDetails details = userService.loadUserById(claims.userId());
+            if (!details.isEnabled() || details.isTokenRevoked(claims.issuedAt())) {
                 return;
             }
-            UsernamePasswordAuthenticationToken  authentication = UsernamePasswordAuthenticationToken.authenticated(
+            UsernamePasswordAuthenticationToken authentication = UsernamePasswordAuthenticationToken.authenticated(
                 details, null, details.getAuthorities());
             authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
@@ -60,7 +59,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             context.setAuthentication(authentication);
             SecurityContextHolder.setContext(context);
         } catch (UsernameNotFoundException e) {
-            log.debug("Access token for unknown/deleted user {}", userId);
+            log.debug("Access token for unknown/deleted user {}", claims.userId());
         }
     }
 
