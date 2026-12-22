@@ -1,7 +1,7 @@
 package com.aether.controlplane.identity.serviceimpl;
 
 import com.aether.controlplane.identity.component.OneTimeCodeManager;
-import com.aether.controlplane.identity.dto.request.VerifyEmailRequest;
+import com.aether.controlplane.identity.dto.request.emailverify.VerifyEmailRequest;
 import com.aether.controlplane.identity.entity.User;
 import com.aether.controlplane.identity.enums.OtpPurpose;
 import com.aether.controlplane.identity.enums.UserStatus;

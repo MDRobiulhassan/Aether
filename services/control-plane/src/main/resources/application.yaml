@@ -91,9 +91,17 @@ aether:
       ttl: 10m
       max-attempts: 5
       resend-cooldown: 60s
+      reset-ticket-ttl: 10m
   cleanup:
     token-retention: 7d
     batch-size: 1000
     cron: 0 15 3 * * *
+  storage:
+    endpoint: ${STORAGE_ENDPOINT}
+    region: ${STORAGE_REGION}
+    access-key: ${STORAGE_ACCESS_KEY}
+    secret-key: ${STORAGE_SECRET_KEY}
+    bucket: ${STORAGE_BUCKET}
+    upload-url-ttl: 5m
 
 

@@ -1,8 +1,8 @@
 package com.aether.controlplane.identity.service;
 
 import com.aether.controlplane.identity.dto.internal.AuthTokensDTO;
-import com.aether.controlplane.identity.dto.request.LoginRequest;
-import com.aether.controlplane.identity.dto.request.SignupRequest;
+import com.aether.controlplane.identity.dto.request.auth.LoginRequest;
+import com.aether.controlplane.identity.dto.request.auth.SignupRequest;
 
 public interface AuthService {
 

@@ -18,6 +18,7 @@ public class TenantAwareTransactionManager extends JpaTransactionManager {
         super.doBegin(transaction, definition);
 
         TenantContext.Ctx ctx = TenantContext.get();
+        if (ctx == null) { return; }
         String org = ctx != null && ctx.tenantId() != null ? ctx.tenantId().toString() : "";
         String user = ctx != null && ctx.userId() != null ? ctx.userId().toString() : "";
 

@@ -31,6 +31,7 @@ public class SecurityConfig {
         "/api/v1/auth/verify-email",
         "/api/v1/auth/verify-email/resend",
         "/api/v1/auth/forgot-password",
+        "/api/v1/auth/verify-otp",
         "/api/v1/auth/reset-password",
         "/api/v1/auth/oauth2/**",
         "/actuator/health", "/actuator/health/**",

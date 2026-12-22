@@ -15,6 +15,7 @@ public record OtpProperties(
     @NotBlank @Size(min = 32, message = "OTP pepper must be at least 32 characters") String pepper,
     @NotNull Duration ttl,
     @Min(1) int maxAttempts,
-    @NotNull Duration resendCooldown
+    @NotNull Duration resendCooldown,
+    @NotNull Duration resetTicketTtl
 ) {
 }

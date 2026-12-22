@@ -6,6 +6,8 @@ import com.aether.controlplane.identity.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
 @Component
 @RequiredArgsConstructor
 public class AuthRateLimiter {
@@ -27,4 +29,6 @@ public class AuthRateLimiter {
     private String accountKey(String email) {
         return TokenHasher.sha256Hex(User.normalizeEmail(email));
     }
+
+    public void passwordChange(UUID userId) {limiter.check(AuthRateLimits.PASSWORD_CHANGE_ACCOUNT, userId.toString());}
 }

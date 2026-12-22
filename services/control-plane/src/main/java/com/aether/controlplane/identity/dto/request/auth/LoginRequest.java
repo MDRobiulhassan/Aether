@@ -1,4 +1,4 @@
-package com.aether.controlplane.identity.dto.request;
+package com.aether.controlplane.identity.dto.request.auth;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

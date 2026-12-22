@@ -1,6 +1,6 @@
 package com.aether.controlplane.identity.service;
 
-import com.aether.controlplane.identity.dto.request.VerifyEmailRequest;
+import com.aether.controlplane.identity.dto.request.emailverify.VerifyEmailRequest;
 
 public interface EmailVerificationService {
 

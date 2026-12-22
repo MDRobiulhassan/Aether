@@ -1,18 +1,19 @@
 package com.aether.controlplane.identity.controller;
 
 import com.aether.controlplane.identity.dto.internal.AuthTokensDTO;
-import com.aether.controlplane.identity.dto.request.LoginRequest;
-import com.aether.controlplane.identity.dto.request.SignupRequest;
-import com.aether.controlplane.identity.dto.request.EmailRequest;
-import com.aether.controlplane.identity.dto.request.ResetPasswordRequest;
-import com.aether.controlplane.identity.dto.request.VerifyEmailRequest;
+import com.aether.controlplane.identity.dto.request.auth.LoginRequest;
+import com.aether.controlplane.identity.dto.request.auth.SignupRequest;
+import com.aether.controlplane.identity.dto.request.emailverify.EmailRequest;
+import com.aether.controlplane.identity.dto.request.emailverify.VerifyEmailRequest;
+import com.aether.controlplane.identity.dto.request.passwordreset.ResetPasswordRequest;
+import com.aether.controlplane.identity.dto.request.passwordreset.VerifyOtpRequest;
 import com.aether.controlplane.identity.ratelimit.AuthRateLimiter;
 import com.aether.controlplane.identity.security.AuthenticationCookieWriter;
+import com.aether.controlplane.identity.security.CookieUtil;
 import com.aether.controlplane.identity.service.AuthService;
 import com.aether.controlplane.identity.service.EmailVerificationService;
 import com.aether.controlplane.identity.service.PasswordResetService;
 import com.aether.controlplane.identity.service.SessionService;
-import com.aether.controlplane.identity.security.CookieUtil;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -87,9 +88,14 @@ public class AuthController {
         return ResponseEntity.accepted().build();
     }
 
+    @PostMapping("/verify-otp")
+    public ResponseEntity<?> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        rateLimiter.otpVerify(request.email());
+        return ResponseEntity.ok(passwordResetService.verifyOtp(request));
+    }
+
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
-        rateLimiter.otpVerify(request.email());
         passwordResetService.resetPassword(request);
         return ResponseEntity.noContent().build();
     }

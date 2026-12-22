@@ -21,6 +21,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         "/api/v1/auth/signup", AuthRateLimits.SIGNUP_IP,
         "/api/v1/auth/verify-email/resend", AuthRateLimits.OTP_SEND_IP,
         "/api/v1/auth/forgot-password", AuthRateLimits.OTP_SEND_IP,
+        "/api/v1/auth/verify-otp", AuthRateLimits.OTP_VERIFY_IP,
         "/api/v1/auth/verify-email", AuthRateLimits.OTP_VERIFY_IP,
         "/api/v1/auth/reset-password", AuthRateLimits.OTP_VERIFY_IP
     );
