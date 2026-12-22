@@ -14,6 +14,7 @@ import com.aether.controlplane.identity.service.AuthService;
 import com.aether.controlplane.identity.service.EmailVerificationService;
 import com.aether.controlplane.identity.service.PasswordResetService;
 import com.aether.controlplane.identity.service.SessionService;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +52,7 @@ public class AuthController {
 
     @PostMapping("/refresh")
     public ResponseEntity<?> refresh(
+        @Parameter(hidden = true)
         @CookieValue(name = CookieUtil.REFRESH_COOKIE, required = false) String refreshToken,
         HttpServletResponse response) {
         AuthTokensDTO tokens = sessionService.refresh(refreshToken);
@@ -60,6 +62,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<?> logout(
+        @Parameter(hidden = true)
         @CookieValue(name = CookieUtil.REFRESH_COOKIE, required = false) String refreshToken,
         HttpServletResponse response) {
         sessionService.endSession(refreshToken);
