@@ -1,7 +1,9 @@
 package com.aether.controlplane.common.exception;
 
+import lombok.Getter;
 import org.springframework.http.HttpStatus;
 
+@Getter
 public enum ErrorCode {
 
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "Validation failed"),
@@ -39,11 +41,4 @@ public enum ErrorCode {
         this.title = title;
     }
 
-    public HttpStatus getStatus() {
-        return status;
-    }
-
-    public String getTitle() {
-        return title;
-    }
 }

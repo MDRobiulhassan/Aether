@@ -4,7 +4,7 @@ import com.aether.controlplane.identity.dto.request.ResetPasswordRequest;
 
 public interface PasswordResetService {
 
-    void requestReset(String email);
+    void requestResetPassword(String email);
 
-    void reset(ResetPasswordRequest request);
+    void resetPassword(ResetPasswordRequest request);
 }

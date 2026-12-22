@@ -83,14 +83,14 @@ public class AuthController {
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@Valid @RequestBody EmailRequest request) {
         rateLimiter.otpSend(request.email());
-        passwordResetService.requestReset(request.email());
+        passwordResetService.requestResetPassword(request.email());
         return ResponseEntity.accepted().build();
     }
 
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         rateLimiter.otpVerify(request.email());
-        passwordResetService.reset(request);
+        passwordResetService.resetPassword(request);
         return ResponseEntity.noContent().build();
     }
 }

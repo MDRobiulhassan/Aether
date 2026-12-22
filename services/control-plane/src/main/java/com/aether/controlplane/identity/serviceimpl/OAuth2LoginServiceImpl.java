@@ -13,7 +13,6 @@ import com.aether.controlplane.identity.mapper.entity.UserIdentityMapper;
 import com.aether.controlplane.identity.mapper.provider.OAuthProfileMapper;
 import com.aether.controlplane.identity.repository.UserIdentityRepository;
 import com.aether.controlplane.identity.repository.UserRepository;
-import com.aether.controlplane.identity.security.JwtTokenProvider;
 import com.aether.controlplane.identity.service.OAuth2LoginService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,7 +33,6 @@ public class OAuth2LoginServiceImpl implements OAuth2LoginService {
     private final UserIdentityRepository identityRepository;
     private final OAuthProfileMapper oauthProfileMapper;
     private final RefreshTokenManager refreshTokenManager;
-    private final JwtTokenProvider jwtTokenProvider;
     private final AuthTokenIssuer tokenIssuer;
 
     @Override

@@ -38,22 +38,22 @@ public class RefreshTokenManager {
     public RotatedRefreshTokenDTO rotate(String rawToken) {
         Instant now = Instant.now();
 
-        RefreshToken current = refreshTokenRepository.findByTokenHashForUpdate(TokenHasher.sha256Hex(rawToken))
+        RefreshToken currentToken = refreshTokenRepository.findByTokenHashForUpdate(TokenHasher.sha256Hex(rawToken))
             .orElseThrow(AuthException::tokenInvalid);
 
-        if (current.getRevokedAt() != null) {
-            if (wasJustRotated(current, now)) {
+        if (currentToken.getRevokedAt() != null) {
+            if (wasJustRotated(currentToken, now)) {
                 throw AuthException.tokenInvalid();
             }
-            handleTokenReuse(current, now);
+            handleTokenReuse(currentToken, now);
             throw AuthException.refreshTokenReused();
         }
 
-        if (!current.getExpiresAt().isAfter(now)) {
+        if (!currentToken.getExpiresAt().isAfter(now)) {
             throw AuthException.tokenInvalid();
         }
 
-        return createReplacementToken(current, now);
+        return createReplacementToken(currentToken, now);
     }
 
     @Transactional

@@ -36,14 +36,14 @@ public class AuthServiceImpl implements AuthService {
         String passwordHash = passwordHasher.hashConfirmed(request.password(), request.confirmPassword());
         String email = User.normalizeEmail(request.email());
 
-        Optional<User> existing = userRepository.findByEmail(email);
-        if (existing.isPresent()) {
-            handleExistingAccount(existing.get(), passwordHash);
+        Optional<User> existingUser = userRepository.findByEmail(email);
+        if (existingUser.isPresent()) {
+            handleExistingAccount(existingUser.get(), passwordHash);
             return;
         }
-        User saved = userRepository.saveAndFlush(
+        User savedUser = userRepository.saveAndFlush(
             UserEntityMapper.toNewLocalUser(request.name().trim(), email, passwordHash));
-        oneTimeCodes.issue(saved, OtpPurpose.EMAIL_VERIFICATION);
+        oneTimeCodes.issue(savedUser, OtpPurpose.EMAIL_VERIFICATION);
     }
 
     @Override

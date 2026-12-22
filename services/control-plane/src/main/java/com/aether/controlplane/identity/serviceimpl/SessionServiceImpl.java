@@ -27,11 +27,11 @@ public class SessionServiceImpl implements SessionService {
     @Transactional(noRollbackFor = AuthException.class)
     public AuthTokensDTO refresh(String rawRefreshToken) {
         validateRefreshToken(rawRefreshToken);
-        RotatedRefreshTokenDTO rotated = refreshTokenManager.rotate(rawRefreshToken);
-        User user = findActiveUser(rotated.userId());
+        RotatedRefreshTokenDTO rotatedToken = refreshTokenManager.rotate(rawRefreshToken);
+        User user = findActiveUser(rotatedToken.userId());
         return new AuthTokensDTO(
             jwtTokenProvider.generateAccessToken(user.getId()),
-            rotated.rawToken()
+            rotatedToken.rawToken()
         );
     }
 

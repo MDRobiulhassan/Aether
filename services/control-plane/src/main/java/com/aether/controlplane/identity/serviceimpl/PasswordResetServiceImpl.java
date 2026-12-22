@@ -27,7 +27,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     @Override
     @Transactional
-    public void requestReset(String email) {
+    public void requestResetPassword(String email) {
         userRepository.findByEmail(User.normalizeEmail(email))
             .filter(user -> user.getStatus() == UserStatus.ACTIVE)
             .ifPresent(user -> oneTimeCodes.issue(user, OtpPurpose.PASSWORD_RESET));
@@ -35,7 +35,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     @Override
     @Transactional(noRollbackFor = AuthException.class)
-    public void reset(ResetPasswordRequest request) {
+    public void resetPassword(ResetPasswordRequest request) {
         User user = findActiveUser(request.email());
 
         oneTimeCodes.consume(

@@ -1,7 +1,10 @@
 package com.aether.controlplane.common.exception;
 
+import lombok.Getter;
+
 import java.time.Duration;
 
+@Getter
 public class TooManyRequestsException extends ApiException {
 
     private final Duration retryAfter;
@@ -12,7 +15,4 @@ public class TooManyRequestsException extends ApiException {
         with("retryAfterSeconds", retryAfter.toSeconds());
     }
 
-    public Duration getRetryAfter() {
-        return retryAfter;
-    }
 }

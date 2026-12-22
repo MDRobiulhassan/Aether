@@ -1,8 +1,11 @@
 package com.aether.controlplane.common.exception;
 
+import lombok.Getter;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+@Getter
 public class ApiException extends RuntimeException {
 
     private final ErrorCode errorCode;
@@ -22,11 +25,4 @@ public class ApiException extends RuntimeException {
         return this;
     }
 
-    public ErrorCode getErrorCode() {
-        return errorCode;
-    }
-
-    public Map<String, Object> getExtensions() {
-        return extensions;
-    }
 }
