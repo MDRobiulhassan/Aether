@@ -69,14 +69,9 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserResponse confirmAvatar(UUID userId, String key) {
-        if (!key.startsWith(avatarPrefix(userId))) {
-            throw invalid("key", "Invalid avatar key.");
-        }
-        if (!storage.exists(key)) {
-            throw invalid("key", "Upload not found.");
-        }
+        validateAvatarKey(userId, key);
         User user = findUser(userId);
-        user.setAvatarUrl(storage.publicUrl(key));
+        user.setAvatarUrl(key);
         return userDtoMapper.toResponse(userRepository.save(user));
     }
 
@@ -84,12 +79,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public AuthTokensDTO changePassword(UUID userId, ChangePasswordRequest request) {
         User user = findUser(userId);
-        if (user.getPasswordHash() == null) {
-            throw invalid("currentPassword", "No password is set. Use \"Forgot password\" to create one.");
-        }
-        if (!passwordHasher.matches(request.currentPassword(), user.getPasswordHash())) {
-            throw invalid("currentPassword", "Current password is incorrect.");
-        }
+        validateCurrentPassword(request, user);
         user.setPasswordHash(passwordHasher.hashConfirmed(request.newPassword(), request.confirmPassword()));
         refreshTokenManager.revokeAllForUser(userId);
         return tokenIssuer.issueFor(userId);
@@ -116,5 +106,23 @@ public class UserServiceImpl implements UserService {
 
     private User findUser(UUID userId) {
         return userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User"));
+    }
+
+    private void validateAvatarKey(UUID userId, String key) {
+        if (!key.startsWith(avatarPrefix(userId))) {
+            throw invalid("key", "Invalid avatar key.");
+        }
+        if (!storage.exists(key)) {
+            throw invalid("key", "Upload not found.");
+        }
+    }
+
+    private void validateCurrentPassword(ChangePasswordRequest request, User user) {
+        if (user.getPasswordHash() == null) {
+            throw invalid("currentPassword", "No password is set. Use \"Forgot password\" to create one.");
+        }
+        if (!passwordHasher.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw invalid("currentPassword", "Current password is incorrect.");
+        }
     }
 }

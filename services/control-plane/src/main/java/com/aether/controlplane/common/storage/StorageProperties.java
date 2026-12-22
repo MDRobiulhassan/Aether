@@ -16,6 +16,7 @@ public record StorageProperties(
     @NotBlank String accessKey,
     @NotBlank String secretKey,
     @NotBlank String bucket,
-    @NotNull Duration uploadUrlTtl
+    @NotNull Duration uploadUrlTtl,
+    @NotNull Duration downloadUrlTtl
 ) {
 }

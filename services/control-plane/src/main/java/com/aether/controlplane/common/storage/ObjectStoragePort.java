@@ -7,5 +7,5 @@ public interface ObjectStoragePort {
 
     boolean exists(String key);
 
-    String publicUrl(String key);
+    URI presignDownload(String key);
 }

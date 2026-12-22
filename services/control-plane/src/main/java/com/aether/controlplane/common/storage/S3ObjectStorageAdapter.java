@@ -6,6 +6,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 import java.net.URI;
@@ -44,7 +45,11 @@ class S3ObjectStorageAdapter implements ObjectStoragePort {
     }
 
     @Override
-    public String publicUrl(String key) {
-        return props.endpoint() + "/" + props.bucket() + "/" + key;
+    public URI presignDownload(String key) {
+        GetObjectPresignRequest request = GetObjectPresignRequest.builder()
+            .signatureDuration(props.downloadUrlTtl())
+            .getObjectRequest(get -> get.bucket(props.bucket()).key(key))
+            .build();
+        return URI.create(presigner.presignGetObject(request).url().toExternalForm());
     }
 }
