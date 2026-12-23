@@ -12,7 +12,9 @@ public class CookieUtil {
 
     public static final String ACCESS_COOKIE = "access_token";
     public static final String REFRESH_COOKIE = "refresh_token";
+    public static final String OAUTH_STATE_COOKIE = "oauth_state";
     private static final String REFRESH_PATH = "/api/v1/auth";
+    private static final String OAUTH_PATH = "/api/v1/auth/oauth2";
     private final JwtProperties jwtProperties;
     private final boolean cookieSecure;
     private final String cookieSameSite;
@@ -31,6 +33,10 @@ public class CookieUtil {
 
     public ResponseCookie createRefreshCookie(String token) {
         return build(REFRESH_COOKIE, token, REFRESH_PATH, refreshSameSite(), jwtProperties.refreshTtl());
+    }
+
+    public ResponseCookie createOAuthStateCookie(String state, Duration maxAge) {
+        return build(OAUTH_STATE_COOKIE, state, OAUTH_PATH, "Lax", maxAge);
     }
 
     public ResponseCookie clearAccessCookie() {

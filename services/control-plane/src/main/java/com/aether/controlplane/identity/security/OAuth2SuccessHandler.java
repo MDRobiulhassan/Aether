@@ -4,7 +4,6 @@ import com.aether.controlplane.identity.dto.internal.AuthTokensDTO;
 import com.aether.controlplane.identity.service.OAuth2LoginService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
@@ -41,11 +40,6 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         } catch (RuntimeException e) {
             log.warn("OAuth2 login rejected: {}", e.getMessage());
             redirect(response, "login_failed");
-        } finally {
-            HttpSession session = request.getSession(false);
-            if (session != null) {
-                session.invalidate();
-            }
         }
     }
 

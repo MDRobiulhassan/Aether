@@ -44,6 +44,7 @@ public class SecurityConfig {
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
     private final OAuth2FailureHandler oAuth2FailureHandler;
     private final CustomOAuth2UserService customOAuth2UserService;
+    private final RedisAuthorizationRequestRepository authorizationRequestRepository;
     private final DelegatingSecurityErrorHandler securityErrorHandler;
 
     @Bean
@@ -59,7 +60,9 @@ public class SecurityConfig {
                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                 .anyRequest().authenticated())
             .oauth2Login(oauth -> oauth
-                .authorizationEndpoint(e -> e.baseUri("/api/v1/auth/oauth2"))
+                .authorizationEndpoint(e -> e
+                    .baseUri("/api/v1/auth/oauth2")
+                    .authorizationRequestRepository(authorizationRequestRepository))
                 .redirectionEndpoint(e -> e.baseUri("/api/v1/auth/oauth2/callback/*"))
                 .userInfoEndpoint(u -> u.userService(customOAuth2UserService))
                 .successHandler(oAuth2SuccessHandler)

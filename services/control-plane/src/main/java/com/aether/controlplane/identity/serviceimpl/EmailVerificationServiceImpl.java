@@ -1,7 +1,9 @@
 package com.aether.controlplane.identity.serviceimpl;
 
 import com.aether.controlplane.identity.component.OneTimeCodeManager;
+import com.aether.controlplane.identity.component.PasswordResetTicketManager;
 import com.aether.controlplane.identity.dto.request.emailverify.VerifyEmailRequest;
+import com.aether.controlplane.identity.dto.response.ResetTicketResponse;
 import com.aether.controlplane.identity.entity.User;
 import com.aether.controlplane.identity.enums.OtpPurpose;
 import com.aether.controlplane.identity.enums.UserStatus;
@@ -20,17 +22,21 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     private final UserRepository userRepository;
     private final OneTimeCodeManager oneTimeCodes;
+    private final PasswordResetTicketManager passwordTickets;
 
     @Override
     @Transactional(noRollbackFor = AuthException.class)
-    public void verify(VerifyEmailRequest request) {
-        User user = userRepository.findByEmail(User.normalizeEmail(request.email())).orElseThrow(AuthException::oneTimeTokenInvalid);
+    public ResetTicketResponse verify(VerifyEmailRequest request) {
+        User user = userRepository.findByEmail(User.normalizeEmail(request.email()))
+            .orElseThrow(AuthException::oneTimeTokenInvalid);
 
         oneTimeCodes.consume(user.getId(), OtpPurpose.EMAIL_VERIFICATION, request.code());
 
         if (!user.isEmailVerified()) {
+            user.setPasswordHash(null);
             user.setEmailVerifiedAt(Instant.now());
         }
+        return passwordTickets.issue(user.getId());
     }
 
     @Override

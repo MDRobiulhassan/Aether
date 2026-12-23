@@ -20,11 +20,10 @@ public class UserEntityMapper {
         return user;
     }
 
-    public static User toNewLocalUser(String name, String email, String passwordHash) {
+    public static User toNewLocalUser(String name, String email) {
         User user = new User();
         user.setName(name);
         user.setEmail(email);
-        user.setPasswordHash(passwordHash);
         user.setStatus(UserStatus.ACTIVE);
         return user;
     }

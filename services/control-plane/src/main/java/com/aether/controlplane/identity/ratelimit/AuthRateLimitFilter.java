@@ -9,21 +9,24 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.Optional;
 
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
-    private static final Map<String, RateLimitRule> RULES = Map.of(
-        "/api/v1/auth/login", AuthRateLimits.LOGIN_IP,
-        "/api/v1/auth/signup", AuthRateLimits.SIGNUP_IP,
-        "/api/v1/auth/verify-email/resend", AuthRateLimits.OTP_SEND_IP,
-        "/api/v1/auth/forgot-password", AuthRateLimits.OTP_SEND_IP,
-        "/api/v1/auth/verify-otp", AuthRateLimits.OTP_VERIFY_IP,
-        "/api/v1/auth/verify-email", AuthRateLimits.OTP_VERIFY_IP,
-        "/api/v1/auth/reset-password", AuthRateLimits.OTP_VERIFY_IP
+    private static final Map<RequestMatcher, RateLimitRule> RULES = Map.of(
+        post("/api/v1/auth/login"), AuthRateLimits.LOGIN_IP,
+        post("/api/v1/auth/signup"), AuthRateLimits.SIGNUP_IP,
+        post("/api/v1/auth/verify-email/resend"), AuthRateLimits.OTP_SEND_IP,
+        post("/api/v1/auth/forgot-password"), AuthRateLimits.OTP_SEND_IP,
+        post("/api/v1/auth/verify-otp"), AuthRateLimits.OTP_VERIFY_IP,
+        post("/api/v1/auth/verify-email"), AuthRateLimits.OTP_VERIFY_IP,
+        post("/api/v1/auth/reset-password"), AuthRateLimits.OTP_VERIFY_IP
     );
 
     private final RateLimitPort limiter;
@@ -34,21 +37,29 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         this.errorHandler = errorHandler;
     }
 
-    @Override
-    protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !HttpMethod.POST.matches(request.getMethod())
-            || !RULES.containsKey(request.getRequestURI());
+    private static RequestMatcher post(String path) {
+        return PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, path);
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
-        try {
-            limiter.check(RULES.get(request.getRequestURI()), request.getRemoteAddr());
-        } catch (TooManyRequestsException e) {
-            errorHandler.resolve(request, response, e);
-            return;
+        Optional<RateLimitRule> rule = ruleFor(request);
+        if (rule.isPresent()) {
+            try {
+                limiter.check(rule.get(), request.getRemoteAddr());
+            } catch (TooManyRequestsException e) {
+                errorHandler.resolve(request, response, e);
+                return;
+            }
         }
         chain.doFilter(request, response);
+    }
+
+    private Optional<RateLimitRule> ruleFor(HttpServletRequest request) {
+        return RULES.entrySet().stream()
+            .filter(entry -> entry.getKey().matches(request))
+            .map(Map.Entry::getValue)
+            .findFirst();
     }
 }

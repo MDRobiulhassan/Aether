@@ -42,7 +42,7 @@ public class RefreshTokenManager {
             .orElseThrow(AuthException::tokenInvalid);
 
         if (currentToken.getRevokedAt() != null) {
-            if (wasJustRotated(currentToken, now)) {
+            if (!wasRotated(currentToken) || wasJustRotated(currentToken, now)) {
                 throw AuthException.tokenInvalid();
             }
             handleTokenReuse(currentToken, now);
@@ -72,9 +72,12 @@ public class RefreshTokenManager {
         userRepository.findById(userId).ifPresent(user -> user.setTokensValidAfter(now));
     }
 
+    private boolean wasRotated(RefreshToken token) {
+        return token.getReplacedBy() != null;
+    }
+
     private boolean wasJustRotated(RefreshToken token, Instant now) {
-        return token.getReplacedBy() != null
-            && token.getRevokedAt().isAfter(now.minus(jwtProperties.refreshReuseGrace()));
+        return token.getRevokedAt().isAfter(now.minus(jwtProperties.refreshReuseGrace()));
     }
 
     private RefreshToken buildToken(User user, UUID familyId, String rawToken) {

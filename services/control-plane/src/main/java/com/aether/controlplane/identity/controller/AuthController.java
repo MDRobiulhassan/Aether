@@ -73,8 +73,7 @@ public class AuthController {
     @PostMapping("/verify-email")
     public ResponseEntity<?> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
         rateLimiter.otpVerify(request.email());
-        emailVerificationService.verify(request);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(emailVerificationService.verify(request));
     }
 
     @PostMapping("/verify-email/resend")

@@ -18,8 +18,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Optional;
-
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
@@ -33,17 +31,10 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void signup(SignupRequest request) {
-        String passwordHash = passwordHasher.hashConfirmed(request.password(), request.confirmPassword());
         String email = User.normalizeEmail(request.email());
-
-        Optional<User> existingUser = userRepository.findByEmail(email);
-        if (existingUser.isPresent()) {
-            handleExistingAccount(existingUser.get(), passwordHash);
-            return;
-        }
-        User savedUser = userRepository.saveAndFlush(
-            UserEntityMapper.toNewLocalUser(request.name().trim(), email, passwordHash));
-        oneTimeCodes.issue(savedUser, OtpPurpose.EMAIL_VERIFICATION);
+        userRepository.findByEmail(email).ifPresentOrElse(
+            this::handleExistingAccount,
+            () -> register(request.name().trim(), email));
     }
 
     @Override
@@ -53,7 +44,12 @@ public class AuthServiceImpl implements AuthService {
         return tokenIssuer.issueFor(user.getId());
     }
 
-    private void handleExistingAccount(User user, String passwordHash) {
+    private void register(String name, String email) {
+        User user = userRepository.saveAndFlush(UserEntityMapper.toNewLocalUser(name, email));
+        oneTimeCodes.issue(user, OtpPurpose.EMAIL_VERIFICATION);
+    }
+
+    private void handleExistingAccount(User user) {
         if (user.getStatus() != UserStatus.ACTIVE) {
             return;
         }
@@ -61,7 +57,6 @@ public class AuthServiceImpl implements AuthService {
             accountExistsMailSender.send(user.getEmail());
             return;
         }
-        user.setPasswordHash(passwordHash);
         oneTimeCodes.issue(user, OtpPurpose.EMAIL_VERIFICATION);
     }
 

@@ -70,7 +70,13 @@ spring:
         enabled: false
 
 server:
-  forward-headers-strategy: framework
+  forward-headers-strategy: native
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:false}
 
 aether:
   frontend-url: ${FRONTEND_URL}
@@ -104,5 +110,3 @@ aether:
     bucket: ${STORAGE_BUCKET}
     upload-url-ttl: 5m
     download-url-ttl: 1h
-
-
