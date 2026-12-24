@@ -10,5 +10,6 @@ import org.mapstruct.Mapping;
 public interface UserDtoMapper {
 
     @Mapping(target = "avatarUrl", source = "avatarUrl", qualifiedByName = "avatarUrl")
+    @Mapping(target = "hasPassword", expression = "java(user.getPasswordHash() != null)")
     UserResponse toResponse(User user);
 }

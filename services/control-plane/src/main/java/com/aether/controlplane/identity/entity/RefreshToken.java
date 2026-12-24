@@ -37,7 +37,4 @@ public class RefreshToken extends CreatedEntity {
 
     private Instant lastUsedAt;
 
-    public boolean isActive(Instant now) {
-        return revokedAt == null && expiresAt.isAfter(now);
-    }
 }

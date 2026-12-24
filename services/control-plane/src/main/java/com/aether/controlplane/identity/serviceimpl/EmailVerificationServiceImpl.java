@@ -26,7 +26,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     @Override
     @Transactional(noRollbackFor = AuthException.class)
-    public ResetTicketResponse verify(VerifyEmailRequest request) {
+    public ResetTicketResponse verifyEmail(VerifyEmailRequest request) {
         User user = userRepository.findByEmail(User.normalizeEmail(request.email()))
             .orElseThrow(AuthException::oneTimeTokenInvalid);
 
@@ -41,7 +41,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     @Override
     @Transactional
-    public void resend(String email) {
+    public void resendVerificationEmail(String email) {
         userRepository.findByEmail(User.normalizeEmail(email))
             .filter(user -> !user.isEmailVerified() && user.getStatus() == UserStatus.ACTIVE)
             .ifPresent(user -> oneTimeCodes.issue(user, OtpPurpose.EMAIL_VERIFICATION));

@@ -5,7 +5,9 @@ import java.net.URI;
 public interface ObjectStoragePort {
     URI presignUpload(String key, String contentType, long size);
 
-    boolean exists(String key);
+    boolean existsObject(String key);
 
     URI presignDownload(String key);
+
+    void deleteObject(String key);
 }

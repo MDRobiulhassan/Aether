@@ -1,10 +1,10 @@
 package com.aether.controlplane.identity.config;
 
 import com.aether.controlplane.common.ratelimit.RateLimitPort;
+import com.aether.controlplane.identity.component.UserPrincipalLoader;
 import com.aether.controlplane.identity.ratelimit.AuthRateLimitFilter;
 import com.aether.controlplane.identity.security.*;
 import com.aether.controlplane.identity.service.CustomOAuth2UserService;
-import com.aether.controlplane.identity.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -28,18 +28,18 @@ public class SecurityConfig {
         "/api/v1/auth/login",
         "/api/v1/auth/refresh",
         "/api/v1/auth/logout",
-        "/api/v1/auth/verify-email",
-        "/api/v1/auth/verify-email/resend",
+        "/api/v1/auth/verifyEmail-email",
+        "/api/v1/auth/verifyEmail-email/resendVerificationEmail",
         "/api/v1/auth/forgot-password",
-        "/api/v1/auth/verify-otp",
-        "/api/v1/auth/reset-password",
+        "/api/v1/auth/verifyEmail-otp",
+        "/api/v1/auth/resetPassword-password",
         "/api/v1/auth/oauth2/**",
         "/actuator/health", "/actuator/health/**",
         "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
     };
 
     private final JwtTokenProvider jwtTokenProvider;
-    private final UserService userService;
+    private final UserPrincipalLoader principalLoader;
     private final RateLimitPort rateLimiter;
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
     private final OAuth2FailureHandler oAuth2FailureHandler;
@@ -67,11 +67,11 @@ public class SecurityConfig {
                 .userInfoEndpoint(u -> u.userService(customOAuth2UserService))
                 .successHandler(oAuth2SuccessHandler)
                 .failureHandler(oAuth2FailureHandler))
-            .addFilterBefore(new JwtAuthFilter(jwtTokenProvider, userService),
+            .addFilterBefore(new JwtAuthFilter(jwtTokenProvider, principalLoader),
                 UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new AuthRateLimitFilter(rateLimiter, securityErrorHandler),
                 JwtAuthFilter.class);
-        // TODO when the organization module exists:
+        // TODO when the organization module existsObject:
         // .addFilterAfter(new TenantContextFilter(tenantAccessPort), JwtAuthFilter.class)
         return http.build();
     }

@@ -21,16 +21,16 @@ import java.util.UUID;
 @Slf4j
 public class JwtTokenProvider {
 
-    private final JwtProperties props;
+    private final JwtProperties jwtProperties;
     private final SecretKey key;
     private final JwtParser parser;
 
-    public JwtTokenProvider(JwtProperties props) {
-        this.props = props;
-        this.key = Keys.hmacShaKeyFor(props.secret().getBytes(StandardCharsets.UTF_8));
+    public JwtTokenProvider(JwtProperties jwtProperties) {
+        this.jwtProperties = jwtProperties;
+        this.key = Keys.hmacShaKeyFor(jwtProperties.secret().getBytes(StandardCharsets.UTF_8));
         this.parser = Jwts.parser()
                 .verifyWith(key)
-                .requireIssuer(props.issuer())
+                .requireIssuer(jwtProperties.issuer())
                 .clockSkewSeconds(30)
                 .build();
     }
@@ -38,11 +38,11 @@ public class JwtTokenProvider {
     public String generateAccessToken(UUID userId) {
         Instant now = Instant.now();
         return Jwts.builder()
-                .issuer(props.issuer())
+                .issuer(jwtProperties.issuer())
                 .subject(userId.toString())
                 .id(UUID.randomUUID().toString())
                 .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plus(props.accessTtl())))
+                .expiration(Date.from(now.plus(jwtProperties.accessTtl())))
                 .signWith(key, Jwts.SIG.HS256)
                 .compact();
     }

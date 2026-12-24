@@ -21,7 +21,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -84,10 +83,6 @@ public class OAuth2LoginServiceImpl implements OAuth2LoginService {
         }
     }
 
-    private String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
-
     private Optional<User> findUserByEmail(String email) {
         return userRepository.findByEmail(email);
     }
@@ -110,7 +105,7 @@ public class OAuth2LoginServiceImpl implements OAuth2LoginService {
 
     private User resolveNewIdentity(OAuthProfileDTO profile, Instant now) {
         validateVerifiedEmail(profile);
-        String email = normalizeEmail(profile.email());
+        String email = User.normalizeEmail(profile.email());
 
         User user = findUserByEmail(email)
             .map(existing -> claimIfUnverified(existing, now))

@@ -7,6 +7,7 @@ public record UserResponse(
     String name,
     String email,
     String avatarUrl,
-    boolean emailVerified
+    boolean emailVerified,
+    boolean hasPassword
 ) {
 }

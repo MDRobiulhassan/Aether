@@ -17,14 +17,14 @@ public abstract class BaseEntity {
     private UUID id;
 
     @Override
-    public final boolean equals(Object o) {
-        if (this == o) {
+    public final boolean equals(Object other) {
+        if (this == other) {
             return true;
         }
-        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) {
+        if (other == null || Hibernate.getClass(this) != Hibernate.getClass(other)) {
             return false;
         }
-        UUID otherId = ((BaseEntity) o).getId();
+        UUID otherId = ((BaseEntity) other).getId();
         return id != null && id.equals(otherId);
     }
 

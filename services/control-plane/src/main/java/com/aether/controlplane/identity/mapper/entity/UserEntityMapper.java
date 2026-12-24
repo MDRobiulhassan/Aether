@@ -13,7 +13,7 @@ public class UserEntityMapper {
     public static User toNewOAuthUser(OAuthProfileDTO profile, String email, Instant now) {
         User user = new User();
         user.setEmail(email);
-        user.setName(profile.name() != null && !profile.name().isBlank() ? profile.name() : email.substring(0, email.indexOf('@')));
+        user.setName(profile.name());
         user.setAvatarUrl(profile.avatarUrl());
         user.setStatus(UserStatus.ACTIVE);
         user.setEmailVerifiedAt(now);

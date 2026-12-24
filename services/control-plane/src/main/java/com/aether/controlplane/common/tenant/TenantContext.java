@@ -4,21 +4,21 @@ import java.util.UUID;
 
 public final class TenantContext {
 
-    private static final ThreadLocal<Ctx> HOLDER = new ThreadLocal<>();
+    private static final ThreadLocal<Ctx> CONTEXT_HOLDER = new ThreadLocal<>();
 
     private TenantContext() {
     }
 
     public static void set(UUID tenantId, UUID userId) {
-        HOLDER.set(new Ctx(tenantId, userId));
+        CONTEXT_HOLDER.set(new Ctx(tenantId, userId));
     }
 
     public static Ctx get() {
-        return HOLDER.get();
+        return CONTEXT_HOLDER.get();
     }
 
     public static void clear() {
-        HOLDER.remove();
+        CONTEXT_HOLDER.remove();
     }
 
     public record Ctx(UUID tenantId, UUID userId) {

@@ -74,9 +74,9 @@ server:
 
 springdoc:
   api-docs:
-    enabled: ${API_DOCS_ENABLED:false}
+    enabled: ${API_DOCS_ENABLED}
   swagger-ui:
-    enabled: ${API_DOCS_ENABLED:false}
+    enabled: ${API_DOCS_ENABLED}
 
 aether:
   frontend-url: ${FRONTEND_URL}

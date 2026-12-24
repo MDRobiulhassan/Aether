@@ -1,9 +1,10 @@
 package com.aether.controlplane.identity.serviceimpl;
 
-import com.aether.controlplane.identity.component.OneTimeCodeManager;
-import com.aether.controlplane.identity.component.PasswordHasher;
-import com.aether.controlplane.identity.component.PasswordResetTicketManager;
-import com.aether.controlplane.identity.component.RefreshTokenManager;
+import com.aether.controlplane.common.exception.ApiException;
+import com.aether.controlplane.common.exception.ErrorCode;
+import com.aether.controlplane.identity.component.*;
+import com.aether.controlplane.identity.dto.internal.AuthTokensDTO;
+import com.aether.controlplane.identity.dto.request.passwordchange.ChangePasswordRequest;
 import com.aether.controlplane.identity.dto.request.passwordreset.ResetPasswordRequest;
 import com.aether.controlplane.identity.dto.request.passwordreset.VerifyOtpRequest;
 import com.aether.controlplane.identity.dto.response.ResetTicketResponse;
@@ -12,7 +13,7 @@ import com.aether.controlplane.identity.enums.OtpPurpose;
 import com.aether.controlplane.identity.enums.UserStatus;
 import com.aether.controlplane.identity.exception.AuthException;
 import com.aether.controlplane.identity.repository.UserRepository;
-import com.aether.controlplane.identity.service.PasswordResetService;
+import com.aether.controlplane.identity.service.PasswordService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,17 +24,19 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-public class PasswordResetServiceImpl implements PasswordResetService {
+public class PasswordServiceImpl implements PasswordService {
 
     private final UserRepository userRepository;
+    private final UserFinder userFinder;
     private final PasswordHasher passwordHasher;
     private final OneTimeCodeManager oneTimeCodes;
     private final PasswordResetTicketManager resetTickets;
     private final RefreshTokenManager refreshTokenManager;
+    private final AuthTokenIssuer tokenIssuer;
 
     @Override
     @Transactional
-    public void requestResetPassword(String email) {
+    public void requestReset(String email) {
         findActiveByEmail(email)
             .ifPresent(user -> oneTimeCodes.issue(user, OtpPurpose.PASSWORD_RESET));
     }
@@ -64,8 +67,32 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         refreshTokenManager.revokeAllForUser(userId);
     }
 
+    @Override
+    @Transactional
+    public AuthTokensDTO changePassword(UUID userId, ChangePasswordRequest request) {
+        User user = userFinder.getById(userId);
+        validateCurrentPassword(request.currentPassword(), user);
+        user.setPasswordHash(passwordHasher.hashConfirmed(request.newPassword(), request.confirmPassword()));
+        resetTickets.invalidate(userId);
+        refreshTokenManager.revokeAllForUser(userId);
+        return tokenIssuer.issueFor(userId);
+    }
+
     private Optional<User> findActiveByEmail(String email) {
         return userRepository.findByEmail(User.normalizeEmail(email))
             .filter(user -> user.getStatus() == UserStatus.ACTIVE);
+    }
+
+    private void validateCurrentPassword(String currentPassword, User user) {
+        if (user.getPasswordHash() == null) {
+            throw invalidCurrent("No password is set. Use \"Forgot password\" to create one.");
+        }
+        if (!passwordHasher.matches(currentPassword, user.getPasswordHash())) {
+            throw invalidCurrent("Current password is incorrect.");
+        }
+    }
+
+    private ApiException invalidCurrent(String detail) {
+        return new ApiException(ErrorCode.VALIDATION_FAILED, detail).with("field", "currentPassword");
     }
 }

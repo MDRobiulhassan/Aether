@@ -22,11 +22,11 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private static final Map<RequestMatcher, RateLimitRule> RULES = Map.of(
         post("/api/v1/auth/login"), AuthRateLimits.LOGIN_IP,
         post("/api/v1/auth/signup"), AuthRateLimits.SIGNUP_IP,
-        post("/api/v1/auth/verify-email/resend"), AuthRateLimits.OTP_SEND_IP,
+        post("/api/v1/auth/verifyEmail-email/resendVerificationEmail"), AuthRateLimits.OTP_SEND_IP,
         post("/api/v1/auth/forgot-password"), AuthRateLimits.OTP_SEND_IP,
-        post("/api/v1/auth/verify-otp"), AuthRateLimits.OTP_VERIFY_IP,
-        post("/api/v1/auth/verify-email"), AuthRateLimits.OTP_VERIFY_IP,
-        post("/api/v1/auth/reset-password"), AuthRateLimits.OTP_VERIFY_IP
+        post("/api/v1/auth/verifyEmail-otp"), AuthRateLimits.OTP_VERIFY_IP,
+        post("/api/v1/auth/verifyEmail-email"), AuthRateLimits.OTP_VERIFY_IP,
+        post("/api/v1/auth/resetPassword-password"), AuthRateLimits.OTP_VERIFY_IP
     );
 
     private final RateLimitPort limiter;

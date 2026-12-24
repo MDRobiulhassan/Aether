@@ -9,6 +9,7 @@ import lombok.Setter;
 import org.hibernate.annotations.SQLRestriction;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 
 @Entity
@@ -19,7 +20,9 @@ import java.util.Locale;
 @Table(name = "users")
 public class User extends SoftDeletableEntity {
 
-    @Column(nullable = false, length = 120)
+    public static final int NAME_MAX_LENGTH = 120;
+
+    @Column(nullable = false, length = NAME_MAX_LENGTH)
     private String name;
 
     @Column(nullable = false, length = 254)
@@ -48,5 +51,10 @@ public class User extends SoftDeletableEntity {
 
     public boolean isEmailVerified() {
         return emailVerifiedAt != null;
+    }
+
+    public boolean isTokenRevoked(Instant issuedAt) {
+        return tokensValidAfter != null
+            && issuedAt.isBefore(tokensValidAfter.truncatedTo(ChronoUnit.SECONDS));
     }
 }

@@ -4,7 +4,7 @@ import com.aether.controlplane.identity.dto.request.emailverify.VerifyEmailReque
 import com.aether.controlplane.identity.dto.response.ResetTicketResponse;
 
 public interface EmailVerificationService {
-    ResetTicketResponse verify(VerifyEmailRequest request);
+    ResetTicketResponse verifyEmail(VerifyEmailRequest request);
 
-    void resend(String email);
+    void resendVerificationEmail(String email);
 }

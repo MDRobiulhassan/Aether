@@ -15,23 +15,14 @@ public enum ErrorCode {
 
     UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Authentication required"),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Invalid credentials"),
-    TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "Token expired"),
     TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "Token invalid"),
     REFRESH_TOKEN_REUSED(HttpStatus.UNAUTHORIZED, "Session revoked"),
-    API_KEY_INVALID(HttpStatus.UNAUTHORIZED, "API key invalid"),
 
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "Access denied"),
     ACCOUNT_SUSPENDED(HttpStatus.FORBIDDEN, "Account suspended"),
     EMAIL_NOT_VERIFIED(HttpStatus.FORBIDDEN, "Email not verified"),
-    CSRF_REJECTED(HttpStatus.FORBIDDEN, "Request origin rejected"),
 
-    EMAIL_ALREADY_REGISTERED(HttpStatus.CONFLICT, "Email already registered"),
-    ONE_TIME_TOKEN_INVALID(HttpStatus.BAD_REQUEST, "Code invalid or expired"),
-
-    DEVICE_AUTHORIZATION_PENDING(HttpStatus.BAD_REQUEST, "Authorization pending"),
-    DEVICE_SLOW_DOWN(HttpStatus.BAD_REQUEST, "Polling too fast"),
-    DEVICE_CODE_EXPIRED(HttpStatus.BAD_REQUEST, "Device code expired"),
-    DEVICE_ACCESS_DENIED(HttpStatus.BAD_REQUEST, "Device authorization denied");
+    ONE_TIME_TOKEN_INVALID(HttpStatus.BAD_REQUEST, "Code invalid or expired");
 
     private final HttpStatus status;
     private final String title;
@@ -40,5 +31,4 @@ public enum ErrorCode {
         this.status = status;
         this.title = title;
     }
-
 }
