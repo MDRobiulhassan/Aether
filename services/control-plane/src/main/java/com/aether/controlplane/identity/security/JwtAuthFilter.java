@@ -1,7 +1,7 @@
 package com.aether.controlplane.identity.security;
 
 import com.aether.controlplane.common.security.AuthenticatedUser;
-import com.aether.controlplane.identity.component.UserPrincipalLoader;
+import com.aether.controlplane.identity.token.JwtTokenProvider;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;

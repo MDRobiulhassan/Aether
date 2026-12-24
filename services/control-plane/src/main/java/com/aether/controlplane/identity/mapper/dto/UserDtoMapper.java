@@ -1,6 +1,6 @@
 package com.aether.controlplane.identity.mapper.dto;
 
-import com.aether.controlplane.identity.component.AvatarUrlResolver;
+import com.aether.controlplane.identity.user.AvatarUrlResolver;
 import com.aether.controlplane.identity.dto.response.UserResponse;
 import com.aether.controlplane.identity.entity.User;
 import org.mapstruct.Mapper;

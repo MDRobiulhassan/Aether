@@ -1,5 +1,5 @@
 
-package com.aether.controlplane.identity.component;
+package com.aether.controlplane.identity.oauth;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

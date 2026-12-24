@@ -1,7 +1,6 @@
-package com.aether.controlplane.identity.component;
+package com.aether.controlplane.identity.token;
 
 import com.aether.controlplane.identity.dto.internal.AuthTokensDTO;
-import com.aether.controlplane.identity.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

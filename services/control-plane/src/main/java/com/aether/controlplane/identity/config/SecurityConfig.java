@@ -1,10 +1,14 @@
 package com.aether.controlplane.identity.config;
 
 import com.aether.controlplane.common.ratelimit.RateLimitPort;
-import com.aether.controlplane.identity.component.UserPrincipalLoader;
+import com.aether.controlplane.identity.security.UserPrincipalLoader;
+import com.aether.controlplane.identity.oauth.OAuth2FailureHandler;
+import com.aether.controlplane.identity.oauth.OAuth2SuccessHandler;
+import com.aether.controlplane.identity.oauth.RedisAuthorizationRequestRepository;
 import com.aether.controlplane.identity.ratelimit.AuthRateLimitFilter;
 import com.aether.controlplane.identity.security.*;
 import com.aether.controlplane.identity.service.CustomOAuth2UserService;
+import com.aether.controlplane.identity.token.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;

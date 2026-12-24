@@ -1,6 +1,6 @@
 package com.aether.controlplane.identity.serviceimpl;
 
-import com.aether.controlplane.identity.component.UserFinder;
+import com.aether.controlplane.identity.user.UserFinder;
 import com.aether.controlplane.identity.dto.request.profile.UpdateProfileRequest;
 import com.aether.controlplane.identity.dto.response.UserResponse;
 import com.aether.controlplane.identity.entity.User;

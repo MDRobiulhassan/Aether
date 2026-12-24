@@ -1,9 +1,9 @@
 package com.aether.controlplane.identity.serviceimpl;
 
-import com.aether.controlplane.identity.component.AccountExistsMailSender;
-import com.aether.controlplane.identity.component.AuthTokenIssuer;
-import com.aether.controlplane.identity.component.OneTimeCodeManager;
-import com.aether.controlplane.identity.component.PasswordHasher;
+import com.aether.controlplane.identity.mail.AccountExistsMailSender;
+import com.aether.controlplane.identity.token.AuthTokenIssuer;
+import com.aether.controlplane.identity.credential.OneTimeCodeManager;
+import com.aether.controlplane.identity.credential.PasswordHasher;
 import com.aether.controlplane.identity.dto.internal.AuthTokensDTO;
 import com.aether.controlplane.identity.dto.request.auth.LoginRequest;
 import com.aether.controlplane.identity.dto.request.auth.SignupRequest;

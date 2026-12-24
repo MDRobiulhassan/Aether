@@ -1,4 +1,4 @@
-package com.aether.controlplane.identity.security;
+package com.aether.controlplane.identity.oauth;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

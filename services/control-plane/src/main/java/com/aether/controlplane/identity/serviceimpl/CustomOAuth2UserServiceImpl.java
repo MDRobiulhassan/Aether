@@ -1,6 +1,6 @@
 package com.aether.controlplane.identity.serviceimpl;
 
-import com.aether.controlplane.identity.component.GithubEmailClient;
+import com.aether.controlplane.identity.oauth.GithubEmailClient;
 import com.aether.controlplane.identity.service.CustomOAuth2UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;

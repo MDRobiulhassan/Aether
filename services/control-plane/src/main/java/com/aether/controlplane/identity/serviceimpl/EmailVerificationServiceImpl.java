@@ -1,7 +1,7 @@
 package com.aether.controlplane.identity.serviceimpl;
 
-import com.aether.controlplane.identity.component.OneTimeCodeManager;
-import com.aether.controlplane.identity.component.PasswordResetTicketManager;
+import com.aether.controlplane.identity.credential.OneTimeCodeManager;
+import com.aether.controlplane.identity.credential.PasswordResetTicketManager;
 import com.aether.controlplane.identity.dto.request.emailverify.VerifyEmailRequest;
 import com.aether.controlplane.identity.dto.response.ResetTicketResponse;
 import com.aether.controlplane.identity.entity.User;

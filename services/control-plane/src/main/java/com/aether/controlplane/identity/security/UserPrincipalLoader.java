@@ -1,9 +1,9 @@
-package com.aether.controlplane.identity.component;
+package com.aether.controlplane.identity.security;
 
 import com.aether.controlplane.common.security.AuthenticatedUser;
 import com.aether.controlplane.identity.enums.UserStatus;
 import com.aether.controlplane.identity.repository.UserRepository;
-import com.aether.controlplane.identity.security.AccessTokenClaims;
+import com.aether.controlplane.identity.token.AccessTokenClaims;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

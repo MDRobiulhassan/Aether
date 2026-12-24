@@ -1,4 +1,4 @@
-package com.aether.controlplane.identity.component;
+package com.aether.controlplane.identity.user;
 
 import com.aether.controlplane.common.storage.ObjectStoragePort;
 import lombok.RequiredArgsConstructor;

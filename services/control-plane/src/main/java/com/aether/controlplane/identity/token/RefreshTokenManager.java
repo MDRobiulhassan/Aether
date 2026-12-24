@@ -1,4 +1,4 @@
-package com.aether.controlplane.identity.component;
+package com.aether.controlplane.identity.token;
 
 import com.aether.controlplane.common.exception.ResourceNotFoundException;
 import com.aether.controlplane.identity.config.JwtProperties;

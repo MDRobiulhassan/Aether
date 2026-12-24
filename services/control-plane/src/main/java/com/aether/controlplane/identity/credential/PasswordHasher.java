@@ -1,4 +1,4 @@
-package com.aether.controlplane.identity.component;
+package com.aether.controlplane.identity.credential;
 
 import com.aether.controlplane.common.exception.ApiException;
 import com.aether.controlplane.common.exception.ErrorCode;

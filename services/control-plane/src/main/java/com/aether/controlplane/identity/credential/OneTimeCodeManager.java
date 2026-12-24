@@ -1,4 +1,4 @@
-package com.aether.controlplane.identity.component;
+package com.aether.controlplane.identity.credential;
 
 import com.aether.controlplane.identity.entity.OneTimeCode;
 import com.aether.controlplane.identity.entity.User;

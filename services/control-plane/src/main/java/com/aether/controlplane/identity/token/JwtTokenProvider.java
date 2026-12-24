@@ -1,4 +1,4 @@
-package com.aether.controlplane.identity.security;
+package com.aether.controlplane.identity.token;
 
 import com.aether.controlplane.identity.config.JwtProperties;
 import io.jsonwebtoken.Claims;

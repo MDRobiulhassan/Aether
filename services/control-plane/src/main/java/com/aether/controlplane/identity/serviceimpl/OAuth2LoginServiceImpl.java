@@ -1,7 +1,7 @@
 package com.aether.controlplane.identity.serviceimpl;
 
-import com.aether.controlplane.identity.component.AuthTokenIssuer;
-import com.aether.controlplane.identity.component.RefreshTokenManager;
+import com.aether.controlplane.identity.token.AuthTokenIssuer;
+import com.aether.controlplane.identity.token.RefreshTokenManager;
 import com.aether.controlplane.identity.dto.internal.AuthTokensDTO;
 import com.aether.controlplane.identity.dto.internal.OAuthProfileDTO;
 import com.aether.controlplane.identity.entity.User;
