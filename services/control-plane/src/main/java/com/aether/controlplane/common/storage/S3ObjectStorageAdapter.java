@@ -61,7 +61,7 @@ class S3ObjectStorageAdapter implements ObjectStoragePort {
         try {
             s3Client.deleteObject(b -> b.bucket(storageProperties.bucket()).key(key));
         } catch (SdkException e) {
-            log.warn("Could not deleteObject object {}", key, e);
+            log.warn("Could not delete object {}", key, e);
         }
     }
 }

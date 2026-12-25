@@ -25,7 +25,7 @@ public abstract class BaseEntity {
             return false;
         }
         UUID otherId = ((BaseEntity) other).getId();
-        return id != null && id.equals(otherId);
+        return getId() != null && getId().equals(otherId);
     }
 
     @Override

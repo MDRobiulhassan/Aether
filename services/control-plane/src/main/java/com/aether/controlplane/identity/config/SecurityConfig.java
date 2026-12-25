@@ -75,7 +75,7 @@ public class SecurityConfig {
                 UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new AuthRateLimitFilter(rateLimiter, securityErrorHandler),
                 JwtAuthFilter.class);
-        // TODO when the organization module existsObject:
+        // TODO when the organization module exists:
         // .addFilterAfter(new TenantContextFilter(tenantAccessPort), JwtAuthFilter.class)
         return http.build();
     }

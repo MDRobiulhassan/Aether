@@ -14,7 +14,7 @@ public final class AuthRateLimits {
 
     public static final RateLimitRule LOGIN_ACCOUNT = new RateLimitRule("login-account", 20, Duration.ofMinutes(15));
     public static final RateLimitRule OTP_SEND_ACCOUNT = new RateLimitRule("otp-send-account", 3, Duration.ofMinutes(15));
-    public static final RateLimitRule OTP_VERIFY_ACCOUNT = new RateLimitRule("otp-verifyEmail-account", 5, Duration.ofMinutes(15));
+    public static final RateLimitRule OTP_VERIFY_ACCOUNT = new RateLimitRule("otp-verify-account", 5, Duration.ofMinutes(15));
 
     private AuthRateLimits() {
     }
