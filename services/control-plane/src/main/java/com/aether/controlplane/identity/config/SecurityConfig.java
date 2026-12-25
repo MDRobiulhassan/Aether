@@ -1,15 +1,19 @@
 package com.aether.controlplane.identity.config;
 
 import com.aether.controlplane.common.ratelimit.RateLimitPort;
-import com.aether.controlplane.identity.security.UserPrincipalLoader;
+import com.aether.controlplane.common.tenant.TenantAccessPort;
+import com.aether.controlplane.common.tenant.TenantContextFilter;
 import com.aether.controlplane.identity.oauth.OAuth2FailureHandler;
 import com.aether.controlplane.identity.oauth.OAuth2SuccessHandler;
 import com.aether.controlplane.identity.oauth.RedisAuthorizationRequestRepository;
 import com.aether.controlplane.identity.ratelimit.AuthRateLimitFilter;
-import com.aether.controlplane.identity.security.*;
+import com.aether.controlplane.identity.security.DelegatingSecurityErrorHandler;
+import com.aether.controlplane.identity.security.JwtAuthFilter;
+import com.aether.controlplane.identity.security.UserPrincipalLoader;
 import com.aether.controlplane.identity.service.CustomOAuth2UserService;
 import com.aether.controlplane.identity.token.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,6 +24,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
 @EnableMethodSecurity
@@ -52,7 +57,10 @@ public class SecurityConfig {
     private final DelegatingSecurityErrorHandler securityErrorHandler;
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(
+        HttpSecurity http,
+        TenantAccessPort tenantAccess,
+        @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errorResolver) throws Exception {
         http
             .cors(Customizer.withDefaults())
             .csrf(AbstractHttpConfigurer::disable)
@@ -74,9 +82,9 @@ public class SecurityConfig {
             .addFilterBefore(new JwtAuthFilter(jwtTokenProvider, principalLoader),
                 UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new AuthRateLimitFilter(rateLimiter, securityErrorHandler),
+                JwtAuthFilter.class)
+            .addFilterAfter(new TenantContextFilter(tenantAccess, errorResolver),
                 JwtAuthFilter.class);
-        // TODO when the organization module exists:
-        // .addFilterAfter(new TenantContextFilter(tenantAccessPort), JwtAuthFilter.class)
         return http.build();
     }
 }

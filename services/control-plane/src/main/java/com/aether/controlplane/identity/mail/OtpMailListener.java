@@ -1,5 +1,6 @@
 package com.aether.controlplane.identity.mail;
 
+import com.aether.controlplane.common.mail.MailDispatcher;
 import com.aether.controlplane.identity.enums.OtpPurpose;
 import com.aether.controlplane.identity.event.OtpIssuedEvent;
 import lombok.RequiredArgsConstructor;

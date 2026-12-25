@@ -1,6 +1,7 @@
 package com.aether.controlplane.identity.token;
 
 import com.aether.controlplane.common.exception.ResourceNotFoundException;
+import com.aether.controlplane.common.security.TokenHasher;
 import com.aether.controlplane.identity.config.JwtProperties;
 import com.aether.controlplane.identity.dto.internal.RotatedRefreshTokenDTO;
 import com.aether.controlplane.identity.entity.RefreshToken;

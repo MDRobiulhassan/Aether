@@ -1,0 +1,189 @@
+package com.aether.controlplane.organization.serviceimpl;
+
+import com.aether.controlplane.common.exception.ConflictException;
+import com.aether.controlplane.common.exception.ResourceNotFoundException;
+import com.aether.controlplane.common.ratelimit.RateLimitPort;
+import com.aether.controlplane.common.ratelimit.RateLimitRule;
+import com.aether.controlplane.common.security.TokenHasher;
+import com.aether.controlplane.common.tenant.TenantContext;
+import com.aether.controlplane.common.tenant.TenantScope;
+import com.aether.controlplane.identity.entity.User;
+import com.aether.controlplane.identity.exception.AuthException;
+import com.aether.controlplane.identity.user.UserFinder;
+import com.aether.controlplane.organization.component.MemberRolePolicy;
+import com.aether.controlplane.organization.component.MembershipFinder;
+import com.aether.controlplane.organization.component.RoleFinder;
+import com.aether.controlplane.organization.dto.request.AcceptInvitationRequest;
+import com.aether.controlplane.organization.dto.request.InviteMemberRequest;
+import com.aether.controlplane.organization.dto.response.InvitationResponse;
+import com.aether.controlplane.organization.dto.response.OrganizationResponse;
+import com.aether.controlplane.organization.entity.Organization;
+import com.aether.controlplane.organization.entity.OrganizationInvitation;
+import com.aether.controlplane.organization.entity.OrganizationMember;
+import com.aether.controlplane.organization.entity.Role;
+import com.aether.controlplane.organization.event.InvitationCreatedEvent;
+import com.aether.controlplane.organization.mapper.dto.InvitationDtoMapper;
+import com.aether.controlplane.organization.mapper.dto.OrganizationDtoMapper;
+import com.aether.controlplane.organization.mapper.entity.OrganizationInvitationEntityMapper;
+import com.aether.controlplane.organization.mapper.entity.OrganizationMemberEntityMapper;
+import com.aether.controlplane.organization.repository.OrganizationInvitationRepository;
+import com.aether.controlplane.organization.repository.OrganizationMemberRepository;
+import com.aether.controlplane.organization.service.InvitationService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class InvitationServiceImpl implements InvitationService {
+
+    private static final Duration INVITATION_TTL = Duration.ofDays(7);
+
+    private static final RateLimitRule INVITATION_RATE_LIMIT =
+        new RateLimitRule("inviteMember-organization", 20, Duration.ofHours(1));
+
+    private final OrganizationInvitationRepository invitationRepository;
+    private final OrganizationMemberRepository organizationMemberRepository;
+    private final MembershipFinder membershipFinder;
+    private final MemberRolePolicy memberRolePolicy;
+    private final RoleFinder roleFinder;
+    private final UserFinder userFinder;
+    private final TenantScope tenantScope;
+    private final RateLimitPort rateLimitPort;
+    private final ApplicationEventPublisher eventPublisher;
+    private final InvitationDtoMapper invitationMapper;
+    private final OrganizationDtoMapper organizationMapper;
+
+    @Override
+    @PreAuthorize("@organizationAuthorizer.hasPermission('member:manage')")
+    @Transactional
+    public InvitationResponse inviteMember(UUID actorUserId, InviteMemberRequest request) {
+        OrganizationMember requestingMember = membershipFinder.ofUser(actorUserId);
+        Organization organization = requestingMember.getOrganization();
+
+        String normalizedEmail = User.normalizeEmail(request.email());
+        Role invitedRole = roleFinder.get(request.role());
+
+        validateInvitation(requestingMember, organization, normalizedEmail, invitedRole);
+        enforceInvitationRateLimit(organization);
+
+        invitationRepository.deletePending(organization.getId(), normalizedEmail);
+
+        String rawToken = TokenHasher.newOpaqueToken();
+        OrganizationInvitation invitation = createInvitation(organization, normalizedEmail, invitedRole, rawToken);
+
+        publishInvitationCreatedEvent(organization, normalizedEmail, rawToken);
+
+        return invitationMapper.toResponse(invitation);
+    }
+
+    @Override
+    @PreAuthorize("@organizationAuthorizer.hasPermission('member:manage')")
+    @Transactional(readOnly = true)
+    public List<InvitationResponse> listPendingInvitations() {
+        return invitationRepository.findPending(TenantContext.requireTenantId())
+            .stream()
+            .map(invitationMapper::toResponse)
+            .toList();
+    }
+
+    @Override
+    @PreAuthorize("@organizationAuthorizer.hasPermission('member:manage')")
+    @Transactional
+    public void revokeInvitation(UUID invitationId) {
+        OrganizationInvitation invitation = invitationRepository
+            .findByIdAndOrganizationIdAndAcceptedAtIsNull(invitationId, TenantContext.requireTenantId())
+            .orElseThrow(() -> new ResourceNotFoundException("Invitation"));
+        invitationRepository.delete(invitation);
+    }
+
+    @Override
+    @Transactional
+    public OrganizationResponse acceptInvitation(UUID userId, AcceptInvitationRequest request) {
+        String tokenHash = TokenHasher.sha256Hex(request.token());
+
+        enterInvitationOrganization(tokenHash, userId);
+
+        User invitee = userFinder.getById(userId);
+        Instant acceptedAt = Instant.now();
+
+        OrganizationInvitation invitation = findUsableInvitation(tokenHash, invitee, acceptedAt);
+
+        markInvitationAccepted(invitation, acceptedAt);
+
+        OrganizationMember organizationMember = createMembership(invitation, invitee);
+
+        return organizationMapper.toResponse(organizationMember);
+    }
+
+    private void validateInvitation(
+        OrganizationMember requestingMember,
+        Organization organization,
+        String normalizedEmail,
+        Role invitedRole
+    ) {
+        memberRolePolicy.requireCanGrant(requestingMember, invitedRole);
+
+        if (organizationMemberRepository.existsByOrganizationIdAndUserEmail(
+            organization.getId(), normalizedEmail
+        )) {
+            throw new ConflictException("This user is already a member.");
+        }
+    }
+
+    private void enforceInvitationRateLimit(Organization organization) {
+        rateLimitPort.check(INVITATION_RATE_LIMIT, organization.getId().toString());
+    }
+
+    private OrganizationInvitation createInvitation(
+        Organization organization,
+        String normalizedEmail,
+        Role invitedRole,
+        String rawToken
+    ) {
+        OrganizationInvitation invitation = OrganizationInvitationEntityMapper.toEntity(
+            organization,
+            normalizedEmail,
+            invitedRole,
+            TokenHasher.sha256Hex(rawToken),
+            Instant.now().plus(INVITATION_TTL)
+        );
+        return invitationRepository.save(invitation);
+    }
+
+    private void publishInvitationCreatedEvent(Organization organization, String normalizedEmail, String rawToken) {
+        eventPublisher.publishEvent(new InvitationCreatedEvent(
+            normalizedEmail, organization.getName(), rawToken, INVITATION_TTL));
+    }
+
+    private void enterInvitationOrganization(String tokenHash, UUID userId) {
+        UUID organizationId = invitationRepository.findOrganizationIdByTokenHash(tokenHash)
+            .orElseThrow(AuthException::oneTimeTokenInvalid);
+        tenantScope.enter(organizationId, userId);
+    }
+
+    private OrganizationInvitation findUsableInvitation(String tokenHash, User invitee, Instant acceptedAt) {
+        return invitationRepository.findByTokenHashForUpdate(tokenHash)
+            .filter(invitation ->
+                invitation.isUsable(acceptedAt) && invitation.getEmail().equals(invitee.getEmail()))
+            .orElseThrow(AuthException::oneTimeTokenInvalid);
+    }
+
+    private void markInvitationAccepted(OrganizationInvitation invitation, Instant acceptedAt) {
+        invitation.setAcceptedAt(acceptedAt);
+    }
+
+    private OrganizationMember createMembership(OrganizationInvitation invitation, User invitee) {
+        OrganizationMember organizationMember = OrganizationMemberEntityMapper.toEntity(
+            invitation.getOrganization(), invitee, invitation.getRole());
+
+        return organizationMemberRepository.save(organizationMember);
+    }
+}

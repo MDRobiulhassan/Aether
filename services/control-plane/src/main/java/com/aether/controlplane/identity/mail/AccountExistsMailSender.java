@@ -1,5 +1,6 @@
 package com.aether.controlplane.identity.mail;
 
+import com.aether.controlplane.common.mail.MailDispatcher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;

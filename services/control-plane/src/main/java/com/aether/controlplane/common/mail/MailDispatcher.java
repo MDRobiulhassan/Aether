@@ -1,4 +1,4 @@
-package com.aether.controlplane.identity.mail;
+package com.aether.controlplane.common.mail;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -3,7 +3,7 @@ package com.aether.controlplane.identity.credential;
 import com.aether.controlplane.identity.config.OtpProperties;
 import com.aether.controlplane.identity.dto.response.ResetTicketResponse;
 import com.aether.controlplane.identity.exception.AuthException;
-import com.aether.controlplane.identity.token.TokenHasher;
+import com.aether.controlplane.common.security.TokenHasher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;

@@ -1,7 +1,7 @@
 package com.aether.controlplane.identity.ratelimit;
 
 import com.aether.controlplane.common.ratelimit.RateLimitPort;
-import com.aether.controlplane.identity.token.TokenHasher;
+import com.aether.controlplane.common.security.TokenHasher;
 import com.aether.controlplane.identity.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

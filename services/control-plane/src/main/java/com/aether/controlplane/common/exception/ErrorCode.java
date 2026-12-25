@@ -22,7 +22,9 @@ public enum ErrorCode {
     ACCOUNT_SUSPENDED(HttpStatus.FORBIDDEN, "Account suspended"),
     EMAIL_NOT_VERIFIED(HttpStatus.FORBIDDEN, "Email not verified"),
 
-    ONE_TIME_TOKEN_INVALID(HttpStatus.BAD_REQUEST, "Code invalid or expired");
+    ONE_TIME_TOKEN_INVALID(HttpStatus.BAD_REQUEST, "Code invalid or expired"),
+
+    TENANT_REQUIRED(HttpStatus.BAD_REQUEST, "Organization required");
 
     private final HttpStatus status;
     private final String title;
