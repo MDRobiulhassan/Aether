@@ -88,7 +88,8 @@ public class InvitationServiceImpl implements InvitationService {
     @PreAuthorize("@organizationAuthorizer.hasPermission('member:manage')")
     @Transactional(readOnly = true)
     public List<InvitationResponse> listPendingInvitations() {
-        return organizationInvitationRepository.findPending(TenantContext.requireTenantId())
+        UUID organizationId = TenantContext.requireTenantId();
+        return organizationInvitationRepository.findPending(organizationId, Instant.now())
             .stream()
             .map(invitationDtoMapper::toResponse)
             .toList();
