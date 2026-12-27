@@ -5,12 +5,12 @@ import jakarta.persistence.EntityManager;
 import java.util.Objects;
 import java.util.UUID;
 
-final class RlsSettings {
+final class RowLevelSecuritySettings {
 
-    private RlsSettings() {
+    private RowLevelSecuritySettings() {
     }
 
-    static void apply(EntityManager entityManager, UUID tenantId, UUID userId) {
+    static void applyToCurrentTransaction(EntityManager entityManager, UUID tenantId, UUID userId) {
         entityManager.createNativeQuery(
                 "select set_config('app.current_org_id', ?1, true), "
                     + "set_config('app.current_user_id', ?2, true)")

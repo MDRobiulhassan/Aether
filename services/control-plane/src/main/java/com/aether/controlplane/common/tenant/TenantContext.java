@@ -7,31 +7,31 @@ import java.util.UUID;
 
 public final class TenantContext {
 
-    private static final ThreadLocal<Ctx> CONTEXT_HOLDER = new ThreadLocal<>();
+    private static final ThreadLocal<TenantIdentity> CONTEXT_HOLDER = new ThreadLocal<>();
 
     private TenantContext() {
     }
 
     public static void set(UUID tenantId, UUID userId) {
-        CONTEXT_HOLDER.set(new Ctx(tenantId, userId));
+        CONTEXT_HOLDER.set(new TenantIdentity(tenantId, userId));
     }
 
-    public static Ctx get() {
+    public static TenantIdentity current() {
         return CONTEXT_HOLDER.get();
     }
 
     public static UUID requireTenantId() {
-        Ctx ctx = CONTEXT_HOLDER.get();
-        if (ctx == null || ctx.tenantId() == null) {
+        TenantIdentity tenantIdentity = CONTEXT_HOLDER.get();
+        if (tenantIdentity == null || tenantIdentity.tenantId() == null) {
             throw new ApiException(ErrorCode.TENANT_REQUIRED, "The X-Tenant-Id header is required.");
         }
-        return ctx.tenantId();
+        return tenantIdentity.tenantId();
     }
 
     public static void clear() {
         CONTEXT_HOLDER.remove();
     }
 
-    public record Ctx(UUID tenantId, UUID userId) {
+    public record TenantIdentity(UUID tenantId, UUID userId) {
     }
 }

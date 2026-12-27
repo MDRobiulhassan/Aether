@@ -48,8 +48,8 @@ public class SecurityConfig {
     };
 
     private final JwtTokenProvider jwtTokenProvider;
-    private final UserPrincipalLoader principalLoader;
-    private final RateLimitPort rateLimiter;
+    private final UserPrincipalLoader userPrincipalLoader;
+    private final RateLimitPort rateLimitPort;
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
     private final OAuth2FailureHandler oAuth2FailureHandler;
     private final CustomOAuth2UserService customOAuth2UserService;
@@ -58,33 +58,34 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(
-        HttpSecurity http,
-        TenantAccessPort tenantAccess,
-        @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errorResolver) throws Exception {
-        http
+        HttpSecurity httpSecurity,
+        TenantAccessPort tenantAccessPort,
+        @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
+        httpSecurity
             .cors(Customizer.withDefaults())
             .csrf(AbstractHttpConfigurer::disable)
-            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .exceptionHandling(ex -> ex
+            .sessionManagement(sessionManagement ->
+                sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .exceptionHandling(exceptionHandling -> exceptionHandling
                 .authenticationEntryPoint(securityErrorHandler)
                 .accessDeniedHandler(securityErrorHandler))
-            .authorizeHttpRequests(auth -> auth
+            .authorizeHttpRequests(authorization -> authorization
                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                 .anyRequest().authenticated())
-            .oauth2Login(oauth -> oauth
-                .authorizationEndpoint(e -> e
+            .oauth2Login(oauth2Login -> oauth2Login
+                .authorizationEndpoint(endpoint -> endpoint
                     .baseUri("/api/v1/auth/oauth2")
                     .authorizationRequestRepository(authorizationRequestRepository))
-                .redirectionEndpoint(e -> e.baseUri("/api/v1/auth/oauth2/callback/*"))
-                .userInfoEndpoint(u -> u.userService(customOAuth2UserService))
+                .redirectionEndpoint(endpoint -> endpoint.baseUri("/api/v1/auth/oauth2/callback/*"))
+                .userInfoEndpoint(endpoint -> endpoint.userService(customOAuth2UserService))
                 .successHandler(oAuth2SuccessHandler)
                 .failureHandler(oAuth2FailureHandler))
-            .addFilterBefore(new JwtAuthFilter(jwtTokenProvider, principalLoader),
+            .addFilterBefore(new JwtAuthFilter(jwtTokenProvider, userPrincipalLoader),
                 UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(new AuthRateLimitFilter(rateLimiter, securityErrorHandler),
+            .addFilterBefore(new AuthRateLimitFilter(rateLimitPort, securityErrorHandler),
                 JwtAuthFilter.class)
-            .addFilterAfter(new TenantContextFilter(tenantAccess, errorResolver),
+            .addFilterAfter(new TenantContextFilter(tenantAccessPort, exceptionResolver),
                 JwtAuthFilter.class);
-        return http.build();
+        return httpSecurity.build();
     }
 }

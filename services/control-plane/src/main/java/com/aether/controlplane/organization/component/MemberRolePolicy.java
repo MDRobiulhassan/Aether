@@ -14,17 +14,17 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class MemberRolePolicy {
 
-    private final OrganizationMemberRepository members;
+    private final OrganizationMemberRepository organizationMemberRepository;
 
     public void requireCanGrant(OrganizationMember actor, Role role) {
         if (isOwner(role) && !isOwner(actor.getRole())) {
-            throw ownerOnly();
+            throw ownerOnlyException();
         }
     }
 
     public void requireCanManage(OrganizationMember actor, OrganizationMember target) {
         if (isOwner(target.getRole()) && !isOwner(actor.getRole())) {
-            throw ownerOnly();
+            throw ownerOnlyException();
         }
     }
 
@@ -32,8 +32,10 @@ public class MemberRolePolicy {
         if (!isOwner(target.getRole())) {
             return;
         }
-        int owners = members.lockByRole(target.getOrganization().getId(), target.getRole().getId()).size();
-        if (owners <= 1) {
+        int ownerCount = organizationMemberRepository
+            .lockByRole(target.getOrganization().getId(), target.getRole().getId())
+            .size();
+        if (ownerCount <= 1) {
             throw new ConflictException("An organization must keep at least one owner.");
         }
     }
@@ -42,7 +44,7 @@ public class MemberRolePolicy {
         return OrganizationRole.OWNER.name().equals(role.getName());
     }
 
-    private ApiException ownerOnly() {
+    private ApiException ownerOnlyException() {
         return new ApiException(ErrorCode.ACCESS_DENIED, "Only an owner can manage owners.");
     }
 }

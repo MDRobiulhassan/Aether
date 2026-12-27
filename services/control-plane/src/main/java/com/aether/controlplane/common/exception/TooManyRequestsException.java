@@ -12,7 +12,6 @@ public class TooManyRequestsException extends ApiException {
     public TooManyRequestsException(Duration retryAfter) {
         super(ErrorCode.RATE_LIMITED, "Too many requests. Try again later.");
         this.retryAfter = retryAfter;
-        with("retryAfterSeconds", retryAfter.toSeconds());
+        withExtension("retryAfterSeconds", retryAfter.toSeconds());
     }
-
 }

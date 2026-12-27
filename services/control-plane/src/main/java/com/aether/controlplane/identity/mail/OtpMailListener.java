@@ -19,25 +19,25 @@ public class OtpMailListener {
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    public void on(OtpIssuedEvent event) {
-        mailDispatcher.send(event.email(), subject(event.purpose()),
-            body(event.purpose(), event.code(), event.ttl()));
+    public void sendOtpEmail(OtpIssuedEvent event) {
+        mailDispatcher.send(event.email(), buildSubject(event.purpose()),
+            buildBody(event.purpose(), event.code(), event.ttl()));
     }
 
-    private String subject(OtpPurpose purpose) {
+    private String buildSubject(OtpPurpose purpose) {
         return switch (purpose) {
             case EMAIL_VERIFICATION -> "Verify your Aether email";
             case PASSWORD_RESET -> "Reset your Aether password";
         };
     }
 
-    private String body(OtpPurpose purpose, String code, Duration ttl) {
-        String intro = switch (purpose) {
+    private String buildBody(OtpPurpose purpose, String code, Duration timeToLive) {
+        String introduction = switch (purpose) {
             case EMAIL_VERIFICATION -> "Your Aether email verification code is:";
             case PASSWORD_RESET -> "Your Aether password reset code is:";
         };
-        return intro + "\n\n" + code + "\n\n"
-            + "This code expires in " + ttl.toMinutes() + " minutes. "
+        return introduction + "\n\n" + code + "\n\n"
+            + "This code expires in " + timeToLive.toMinutes() + " minutes. "
             + "If you didn't request it, you can ignore this email.";
     }
 }

@@ -31,12 +31,12 @@ public class AuthController {
     private final SessionService sessionService;
     private final EmailVerificationService emailVerificationService;
     private final PasswordService passwordService;
-    private final AuthenticationCookieWriter cookieWriter;
-    private final AuthRateLimiter rateLimiter;
+    private final AuthenticationCookieWriter authenticationCookieWriter;
+    private final AuthRateLimiter authRateLimiter;
 
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@Valid @RequestBody SignupRequest request) {
-        rateLimiter.otpSend(request.email());
+        authRateLimiter.enforceOtpSendLimit(request.email());
         authService.signup(request);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
@@ -44,9 +44,9 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request,
                                    HttpServletResponse response) {
-        rateLimiter.login(request.email());
+        authRateLimiter.enforceLoginLimit(request.email());
         AuthTokensDTO tokens = authService.login(request);
-        cookieWriter.addAuthCookies(response, tokens.accessToken(), tokens.refreshToken());
+        authenticationCookieWriter.addAuthCookies(response, tokens.accessToken(), tokens.refreshToken());
         return ResponseEntity.noContent().build();
     }
 
@@ -56,7 +56,7 @@ public class AuthController {
         @CookieValue(name = CookieUtil.REFRESH_COOKIE, required = false) String refreshToken,
         HttpServletResponse response) {
         AuthTokensDTO tokens = sessionService.refresh(refreshToken);
-        cookieWriter.addAuthCookies(response, tokens.accessToken(), tokens.refreshToken());
+        authenticationCookieWriter.addAuthCookies(response, tokens.accessToken(), tokens.refreshToken());
         return ResponseEntity.noContent().build();
     }
 
@@ -66,33 +66,33 @@ public class AuthController {
         @CookieValue(name = CookieUtil.REFRESH_COOKIE, required = false) String refreshToken,
         HttpServletResponse response) {
         sessionService.endSession(refreshToken);
-        cookieWriter.clearAuthCookies(response);
+        authenticationCookieWriter.clearAuthCookies(response);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/verify-email")
     public ResponseEntity<?> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
-        rateLimiter.otpVerify(request.email());
+        authRateLimiter.enforceOtpVerifyLimit(request.email());
         return ResponseEntity.ok(emailVerificationService.verifyEmail(request));
     }
 
     @PostMapping("/verify-email/resend")
     public ResponseEntity<?> resendVerificationEmail(@Valid @RequestBody EmailRequest request) {
-        rateLimiter.otpSend(request.email());
+        authRateLimiter.enforceOtpSendLimit(request.email());
         emailVerificationService.resendVerificationEmail(request.email());
         return ResponseEntity.accepted().build();
     }
 
     @PostMapping("/forgot-password")
     public ResponseEntity<?> forgotPassword(@Valid @RequestBody EmailRequest request) {
-        rateLimiter.otpSend(request.email());
+        authRateLimiter.enforceOtpSendLimit(request.email());
         passwordService.requestReset(request.email());
         return ResponseEntity.accepted().build();
     }
 
     @PostMapping("/verify-otp")
     public ResponseEntity<?> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
-        rateLimiter.otpVerify(request.email());
+        authRateLimiter.enforceOtpVerifyLimit(request.email());
         return ResponseEntity.ok(passwordService.verifyOtp(request));
     }
 

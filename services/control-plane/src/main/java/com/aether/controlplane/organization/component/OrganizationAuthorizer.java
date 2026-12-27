@@ -10,12 +10,13 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class OrganizationAuthorizer {
 
-    private final OrganizationMemberRepository members;
+    private final OrganizationMemberRepository organizationMemberRepository;
 
     @Transactional(readOnly = true)
-    public boolean hasPermission(String code) {
-        TenantContext.Ctx ctx = TenantContext.get();
-        return ctx != null && ctx.tenantId() != null
-            && members.hasPermission(ctx.tenantId(), ctx.userId(), code);
+    public boolean hasPermission(String permissionCode) {
+        TenantContext.TenantIdentity tenantIdentity = TenantContext.current();
+        return tenantIdentity != null && tenantIdentity.tenantId() != null
+            && organizationMemberRepository.hasPermission(
+            tenantIdentity.tenantId(), tenantIdentity.userId(), permissionCode);
     }
 }

@@ -21,8 +21,8 @@ import java.time.Instant;
 public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     private final UserRepository userRepository;
-    private final OneTimeCodeManager oneTimeCodes;
-    private final PasswordResetTicketManager passwordTickets;
+    private final OneTimeCodeManager oneTimeCodeManager;
+    private final PasswordResetTicketManager passwordResetTicketManager;
 
     @Override
     @Transactional(noRollbackFor = AuthException.class)
@@ -30,13 +30,13 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         User user = userRepository.findByEmail(User.normalizeEmail(request.email()))
             .orElseThrow(AuthException::oneTimeTokenInvalid);
 
-        oneTimeCodes.consume(user.getId(), OtpPurpose.EMAIL_VERIFICATION, request.code());
+        oneTimeCodeManager.consume(user.getId(), OtpPurpose.EMAIL_VERIFICATION, request.code());
 
         if (!user.isEmailVerified()) {
             user.setPasswordHash(null);
             user.setEmailVerifiedAt(Instant.now());
         }
-        return passwordTickets.issue(user.getId());
+        return passwordResetTicketManager.issue(user.getId());
     }
 
     @Override
@@ -44,6 +44,6 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     public void resendVerificationEmail(String email) {
         userRepository.findByEmail(User.normalizeEmail(email))
             .filter(user -> !user.isEmailVerified() && user.getStatus() == UserStatus.ACTIVE)
-            .ifPresent(user -> oneTimeCodes.issue(user, OtpPurpose.EMAIL_VERIFICATION));
+            .ifPresent(user -> oneTimeCodeManager.issue(user, OtpPurpose.EMAIL_VERIFICATION));
     }
 }

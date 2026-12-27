@@ -3,8 +3,6 @@ package com.aether.controlplane.identity.serviceimpl;
 import com.aether.controlplane.common.exception.ApiException;
 import com.aether.controlplane.common.exception.ErrorCode;
 import com.aether.controlplane.common.storage.ObjectStoragePort;
-import com.aether.controlplane.identity.user.AvatarUrlResolver;
-import com.aether.controlplane.identity.user.UserFinder;
 import com.aether.controlplane.identity.dto.request.avatar.AvatarUploadRequest;
 import com.aether.controlplane.identity.dto.response.AvatarUploadResponse;
 import com.aether.controlplane.identity.dto.response.UserResponse;
@@ -12,6 +10,8 @@ import com.aether.controlplane.identity.entity.User;
 import com.aether.controlplane.identity.mapper.dto.UserDtoMapper;
 import com.aether.controlplane.identity.repository.UserRepository;
 import com.aether.controlplane.identity.service.AvatarService;
+import com.aether.controlplane.identity.user.AvatarUrlResolver;
+import com.aether.controlplane.identity.user.UserFinder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -25,47 +25,47 @@ public class AvatarServiceImpl implements AvatarService {
     private final UserRepository userRepository;
     private final UserFinder userFinder;
     private final UserDtoMapper userDtoMapper;
-    private final ObjectStoragePort storage;
+    private final ObjectStoragePort objectStoragePort;
 
     @Override
     public AvatarUploadResponse createUpload(UUID userId, AvatarUploadRequest request) {
-        String key = prefix(userId) + UUID.randomUUID();
-        URI uploadUrl = storage.presignUpload(key, request.contentType(), request.size());
-        return new AvatarUploadResponse(uploadUrl, key);
+        String avatarKey = buildKeyPrefix(userId) + UUID.randomUUID();
+        URI uploadUrl = objectStoragePort.presignUpload(avatarKey, request.contentType(), request.size());
+        return new AvatarUploadResponse(uploadUrl, avatarKey);
     }
 
     @Override
     public UserResponse confirmUpload(UUID userId, String key) {
         validateKey(userId, key);
         User user = userFinder.getById(userId);
-        String previous = user.getAvatarUrl();
+        String previousKey = user.getAvatarUrl();
         user.setAvatarUrl(key);
-        User saved = userRepository.save(user);
-        deleteReplaced(previous, key);
-        return userDtoMapper.toResponse(saved);
+        User savedUser = userRepository.save(user);
+        deleteReplacedAvatar(previousKey, key);
+        return userDtoMapper.toResponse(savedUser);
     }
 
-    private void deleteReplaced(String previous, String current) {
-        boolean uploaded = previous != null && previous.startsWith(AvatarUrlResolver.KEY_PREFIX);
-        if (uploaded && !previous.equals(current)) {
-            storage.deleteObject(previous);
+    private void deleteReplacedAvatar(String previousKey, String currentKey) {
+        boolean isUploadedObject = previousKey != null && previousKey.startsWith(AvatarUrlResolver.KEY_PREFIX);
+        if (isUploadedObject && !previousKey.equals(currentKey)) {
+            objectStoragePort.deleteObject(previousKey);
         }
     }
 
     private void validateKey(UUID userId, String key) {
-        if (!key.startsWith(prefix(userId))) {
-            throw invalidKey("Invalid avatar key.");
+        if (!key.startsWith(buildKeyPrefix(userId))) {
+            throw invalidKeyException("Invalid avatar key.");
         }
-        if (!storage.existsObject(key)) {
-            throw invalidKey("Upload not found.");
+        if (!objectStoragePort.existsObject(key)) {
+            throw invalidKeyException("Upload not found.");
         }
     }
 
-    private String prefix(UUID userId) {
+    private String buildKeyPrefix(UUID userId) {
         return AvatarUrlResolver.KEY_PREFIX + userId + "/";
     }
 
-    private ApiException invalidKey(String detail) {
-        return new ApiException(ErrorCode.VALIDATION_FAILED, detail).with("field", "key");
+    private ApiException invalidKeyException(String detail) {
+        return new ApiException(ErrorCode.VALIDATION_FAILED, detail).withExtension("field", "key");
     }
 }

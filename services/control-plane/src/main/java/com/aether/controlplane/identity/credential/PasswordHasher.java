@@ -19,14 +19,14 @@ public class PasswordHasher {
     private String timingDummyHash;
 
     @PostConstruct
-    void initTimingDummyHash() {
+    void initializeTimingDummyHash() {
         this.timingDummyHash = passwordEncoder.encode("timing-equalizer-not-a-real-password");
     }
 
     public String hashConfirmed(String rawPassword, String confirmation) {
         if (!rawPassword.equals(confirmation)) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Passwords do not match.")
-                .with("field", "confirmPassword");
+                .withExtension("field", "confirmPassword");
         }
         return hash(rawPassword);
     }
@@ -34,7 +34,7 @@ public class PasswordHasher {
     public String hash(String rawPassword) {
         if (exceedsBcryptLimit(rawPassword)) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Password must be at most 72 bytes.")
-                .with("field", "password");
+                .withExtension("field", "password");
         }
         return passwordEncoder.encode(rawPassword);
     }

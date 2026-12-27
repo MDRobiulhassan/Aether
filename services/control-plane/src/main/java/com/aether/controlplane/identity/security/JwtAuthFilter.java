@@ -27,19 +27,19 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtTokenProvider jwtTokenProvider;
-    private final UserPrincipalLoader principalLoader;
+    private final UserPrincipalLoader userPrincipalLoader;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
                                     @NonNull HttpServletResponse response,
-                                    @NonNull FilterChain chain) throws ServletException, IOException {
+                                    @NonNull FilterChain filterChain) throws ServletException, IOException {
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
             resolveToken(request)
                 .flatMap(jwtTokenProvider::parseAccessToken)
-                .flatMap(principalLoader::load)
+                .flatMap(userPrincipalLoader::load)
                 .ifPresent(user -> authenticate(user, request));
         }
-        chain.doFilter(request, response);
+        filterChain.doFilter(request, response);
     }
 
     private void authenticate(AuthenticatedUser user, HttpServletRequest request) {
@@ -47,20 +47,21 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             UsernamePasswordAuthenticationToken.authenticated(user, null, List.of());
         authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(authentication);
-        SecurityContextHolder.setContext(context);
+        SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
+        securityContext.setAuthentication(authentication);
+        SecurityContextHolder.setContext(securityContext);
     }
 
     private Optional<String> resolveToken(HttpServletRequest request) {
-        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (header != null && header.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {
-            String token = header.substring(BEARER_PREFIX.length()).trim();
+        String authorizationHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (authorizationHeader != null
+            && authorizationHeader.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {
+            String token = authorizationHeader.substring(BEARER_PREFIX.length()).trim();
             return token.isEmpty() ? Optional.empty() : Optional.of(token);
         }
-        Cookie cookie = WebUtils.getCookie(request, CookieUtil.ACCESS_COOKIE);
-        return Optional.ofNullable(cookie)
+        Cookie accessCookie = WebUtils.getCookie(request, CookieUtil.ACCESS_COOKIE);
+        return Optional.ofNullable(accessCookie)
             .map(Cookie::getValue)
-            .filter(v -> !v.isBlank());
+            .filter(cookieValue -> !cookieValue.isBlank());
     }
 }

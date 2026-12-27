@@ -23,17 +23,17 @@ public class RedisAuthorizationRequestRepository
     implements AuthorizationRequestRepository<OAuth2AuthorizationRequest> {
 
     private static final String KEY_PREFIX = "oauth2:request:";
-    private static final Duration TTL = Duration.ofMinutes(5);
-    private static final ObjectInputFilter FILTER =
+    private static final Duration REQUEST_TIME_TO_LIVE = Duration.ofMinutes(5);
+    private static final ObjectInputFilter DESERIALIZATION_FILTER =
         ObjectInputFilter.Config.createFilter("java.**;org.springframework.security.**;!*");
 
-    private final StringRedisTemplate redis;
+    private final StringRedisTemplate redisTemplate;
     private final CookieUtil cookieUtil;
 
     @Override
     public OAuth2AuthorizationRequest loadAuthorizationRequest(HttpServletRequest request) {
-        String state = boundState(request);
-        return state == null ? null : deserialize(redis.opsForValue().get(KEY_PREFIX + state));
+        String state = findCookieBoundState(request);
+        return state == null ? null : deserialize(redisTemplate.opsForValue().get(KEY_PREFIX + state));
     }
 
     @Override
@@ -44,49 +44,51 @@ public class RedisAuthorizationRequestRepository
             return;
         }
         String state = authorizationRequest.getState();
-        redis.opsForValue().set(KEY_PREFIX + state, serialize(authorizationRequest), TTL);
-        response.addHeader(HttpHeaders.SET_COOKIE, cookieUtil.createOAuthStateCookie(state, TTL).toString());
+        redisTemplate.opsForValue()
+            .set(KEY_PREFIX + state, serialize(authorizationRequest), REQUEST_TIME_TO_LIVE);
+        response.addHeader(HttpHeaders.SET_COOKIE,
+            cookieUtil.createOAuthStateCookie(state, REQUEST_TIME_TO_LIVE).toString());
     }
 
     @Override
     public OAuth2AuthorizationRequest removeAuthorizationRequest(HttpServletRequest request,
                                                                  HttpServletResponse response) {
-        String state = boundState(request);
+        String state = findCookieBoundState(request);
         if (state == null) {
             return null;
         }
         response.addHeader(HttpHeaders.SET_COOKIE,
             cookieUtil.createOAuthStateCookie("", Duration.ZERO).toString());
-        return deserialize(redis.opsForValue().getAndDelete(KEY_PREFIX + state));
+        return deserialize(redisTemplate.opsForValue().getAndDelete(KEY_PREFIX + state));
     }
 
-    private String boundState(HttpServletRequest request) {
+    private String findCookieBoundState(HttpServletRequest request) {
         String state = request.getParameter(OAuth2ParameterNames.STATE);
         Cookie cookie = WebUtils.getCookie(request, CookieUtil.OAUTH_STATE_COOKIE);
         return state != null && cookie != null && state.equals(cookie.getValue()) ? state : null;
     }
 
     private String serialize(OAuth2AuthorizationRequest authorizationRequest) {
-        try (ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-             ObjectOutputStream out = new ObjectOutputStream(bytes)) {
-            out.writeObject(authorizationRequest);
-            out.flush();
-            return Base64.getEncoder().encodeToString(bytes.toByteArray());
-        } catch (IOException e) {
-            throw new IllegalStateException("Could not serialize authorization request", e);
+        try (ByteArrayOutputStream byteOutputStream = new ByteArrayOutputStream();
+             ObjectOutputStream objectOutputStream = new ObjectOutputStream(byteOutputStream)) {
+            objectOutputStream.writeObject(authorizationRequest);
+            objectOutputStream.flush();
+            return Base64.getEncoder().encodeToString(byteOutputStream.toByteArray());
+        } catch (IOException exception) {
+            throw new IllegalStateException("Could not serialize authorization request", exception);
         }
     }
 
-    private OAuth2AuthorizationRequest deserialize(String value) {
-        if (value == null) {
+    private OAuth2AuthorizationRequest deserialize(String serializedRequest) {
+        if (serializedRequest == null) {
             return null;
         }
-        try (ObjectInputStream in = new ObjectInputStream(
-            new ByteArrayInputStream(Base64.getDecoder().decode(value)))) {
-            in.setObjectInputFilter(FILTER);
-            return (OAuth2AuthorizationRequest) in.readObject();
-        } catch (IOException | ClassNotFoundException e) {
-            throw new IllegalStateException("Could not read authorization request", e);
+        try (ObjectInputStream objectInputStream = new ObjectInputStream(
+            new ByteArrayInputStream(Base64.getDecoder().decode(serializedRequest)))) {
+            objectInputStream.setObjectInputFilter(DESERIALIZATION_FILTER);
+            return (OAuth2AuthorizationRequest) objectInputStream.readObject();
+        } catch (IOException | ClassNotFoundException exception) {
+            throw new IllegalStateException("Could not read authorization request", exception);
         }
     }
 }

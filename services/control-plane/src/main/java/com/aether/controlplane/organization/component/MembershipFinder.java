@@ -13,15 +13,17 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class MembershipFinder {
 
-    private final OrganizationMemberRepository members;
+    private final OrganizationMemberRepository organizationMemberRepository;
 
-    public OrganizationMember ofUser(UUID userId) {
-        return members.findByOrganizationIdAndUserId(TenantContext.requireTenantId(), userId)
+    public OrganizationMember findByUserId(UUID userId) {
+        return organizationMemberRepository
+            .findByOrganizationIdAndUserId(TenantContext.requireTenantId(), userId)
             .orElseThrow(() -> new ResourceNotFoundException("Member"));
     }
 
-    public OrganizationMember byId(UUID memberId) {
-        return members.findByIdAndOrganizationId(memberId, TenantContext.requireTenantId())
+    public OrganizationMember findByMemberId(UUID memberId) {
+        return organizationMemberRepository
+            .findByIdAndOrganizationId(memberId, TenantContext.requireTenantId())
             .orElseThrow(() -> new ResourceNotFoundException("Member"));
     }
 }

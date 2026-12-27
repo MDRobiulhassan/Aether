@@ -16,38 +16,40 @@ import java.util.List;
 @RequiredArgsConstructor
 class RedisRateLimitAdapter implements RateLimitPort {
 
+    private static final String KEY_PREFIX = "rl:";
+
     @SuppressWarnings("rawtypes")
-    private static final DefaultRedisScript<List> INCREMENT = new DefaultRedisScript<>("""
-        local count = redis.call('INCR', KEYS[1])
-        if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
-        local ttl = redis.call('TTL', KEYS[1])
-        if ttl < 0 then
+    private static final DefaultRedisScript<List> INCREMENT_SCRIPT = new DefaultRedisScript<>("""
+        local requestCount = redis.call('INCR', KEYS[1])
+        if requestCount == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+        local secondsToLive = redis.call('TTL', KEYS[1])
+        if secondsToLive < 0 then
             redis.call('EXPIRE', KEYS[1], ARGV[1])
-            ttl = tonumber(ARGV[1])
+            secondsToLive = tonumber(ARGV[1])
         end
-        return {count, ttl}
+        return {requestCount, secondsToLive}
         """, List.class);
 
-    private final StringRedisTemplate redis;
+    private final StringRedisTemplate redisTemplate;
 
     @Override
-    public void check(RateLimitRule rule, String key) {
-        List<?> result;
+    public void enforceLimit(RateLimitRule rateLimitRule, String clientKey) {
+        List<?> scriptResult;
         try {
-            result = redis.execute(INCREMENT,
-                List.of("rl:" + rule.name() + ":" + key),
-                Long.toString(rule.window().toSeconds()));
-        } catch (DataAccessException e) {
-            log.error("Rate limiter unavailable, allowing request (rule {})", rule.name(), e);
+            scriptResult = redisTemplate.execute(INCREMENT_SCRIPT,
+                List.of(KEY_PREFIX + rateLimitRule.name() + ":" + clientKey),
+                Long.toString(rateLimitRule.window().toSeconds()));
+        } catch (DataAccessException exception) {
+            log.error("Rate limiter unavailable, allowing request (rule {})", rateLimitRule.name(), exception);
             return;
         }
-        if (result == null || result.size() < 2) {
+        if (scriptResult == null || scriptResult.size() < 2) {
             return;
         }
-        long count = ((Number) result.get(0)).longValue();
-        long ttl = ((Number) result.get(1)).longValue();
-        if (count > rule.limit()) {
-            throw new TooManyRequestsException(Duration.ofSeconds(Math.max(ttl, 1)));
+        long requestCount = ((Number) scriptResult.get(0)).longValue();
+        long secondsToLive = ((Number) scriptResult.get(1)).longValue();
+        if (requestCount > rateLimitRule.limit()) {
+            throw new TooManyRequestsException(Duration.ofSeconds(Math.max(secondsToLive, 1)));
         }
     }
 }

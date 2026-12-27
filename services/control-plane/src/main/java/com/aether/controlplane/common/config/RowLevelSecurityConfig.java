@@ -7,10 +7,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
 @Configuration
-public class RlsConfig {
+public class RowLevelSecurityConfig {
 
     @Bean
-    PlatformTransactionManager transactionManager(EntityManagerFactory emf) {
-        return new TenantAwareTransactionManager(emf);
+    PlatformTransactionManager transactionManager(EntityManagerFactory entityManagerFactory) {
+        return new TenantAwareTransactionManager(entityManagerFactory);
     }
 }

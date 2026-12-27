@@ -1,9 +1,9 @@
 package com.aether.controlplane.identity.credential;
 
+import com.aether.controlplane.common.security.TokenHasher;
 import com.aether.controlplane.identity.config.OtpProperties;
 import com.aether.controlplane.identity.dto.response.ResetTicketResponse;
 import com.aether.controlplane.identity.exception.AuthException;
-import com.aether.controlplane.common.security.TokenHasher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
@@ -18,32 +18,33 @@ public class PasswordResetTicketManager {
     private static final String TICKET_PREFIX = "pwreset:";
     private static final String OWNER_PREFIX = "pwreset:user:";
 
-    private final StringRedisTemplate redis;
-    private final OtpProperties props;
+    private final StringRedisTemplate redisTemplate;
+    private final OtpProperties otpProperties;
 
     public ResetTicketResponse issue(UUID userId) {
         invalidate(userId);
         String rawToken = TokenHasher.newOpaqueToken();
         String tokenHash = TokenHasher.sha256Hex(rawToken);
-        Duration ttl = props.resetTicketTtl();
-        redis.opsForValue().set(TICKET_PREFIX + tokenHash, userId.toString(), ttl);
-        redis.opsForValue().set(OWNER_PREFIX + userId, tokenHash, ttl);
-        return new ResetTicketResponse(rawToken, ttl.toSeconds());
+        Duration timeToLive = otpProperties.resetTicketTtl();
+        redisTemplate.opsForValue().set(TICKET_PREFIX + tokenHash, userId.toString(), timeToLive);
+        redisTemplate.opsForValue().set(OWNER_PREFIX + userId, tokenHash, timeToLive);
+        return new ResetTicketResponse(rawToken, timeToLive.toSeconds());
     }
 
     public UUID consume(String rawToken) {
-        String userId = redis.opsForValue().getAndDelete(TICKET_PREFIX + TokenHasher.sha256Hex(rawToken));
+        String userId = redisTemplate.opsForValue()
+            .getAndDelete(TICKET_PREFIX + TokenHasher.sha256Hex(rawToken));
         if (userId == null) {
             throw AuthException.oneTimeTokenInvalid();
         }
-        redis.delete(OWNER_PREFIX + userId);
+        redisTemplate.delete(OWNER_PREFIX + userId);
         return UUID.fromString(userId);
     }
 
     public void invalidate(UUID userId) {
-        String tokenHash = redis.opsForValue().getAndDelete(OWNER_PREFIX + userId);
+        String tokenHash = redisTemplate.opsForValue().getAndDelete(OWNER_PREFIX + userId);
         if (tokenHash != null) {
-            redis.delete(TICKET_PREFIX + tokenHash);
+            redisTemplate.delete(TICKET_PREFIX + tokenHash);
         }
     }
 }

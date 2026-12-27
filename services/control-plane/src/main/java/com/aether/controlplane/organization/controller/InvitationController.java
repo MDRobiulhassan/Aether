@@ -38,8 +38,8 @@ public class InvitationController {
     }
 
     @PostMapping("/invitations/accept")
-    public ResponseEntity<?> accept(@AuthenticationPrincipal AuthenticatedUser user,
-                                    @Valid @RequestBody AcceptInvitationRequest request) {
+    public ResponseEntity<?> acceptInvitation(@AuthenticationPrincipal AuthenticatedUser user,
+                                              @Valid @RequestBody AcceptInvitationRequest request) {
         return ResponseEntity.ok(invitationService.acceptInvitation(user.id(), request));
     }
 }

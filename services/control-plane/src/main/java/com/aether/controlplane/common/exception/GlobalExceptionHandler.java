@@ -25,9 +25,7 @@ import java.util.Objects;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    // ---- Custom Exceptions ----
-
-    private static ProblemDetail problem(ErrorCode errorCode, String detail) {
+    private static ProblemDetail buildProblemDetail(ErrorCode errorCode, String detail) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(errorCode.getStatus(), detail);
         problemDetail.setTitle(errorCode.getTitle());
         problemDetail.setType(URI.create("urn:aether:error:" + errorCode.name().toLowerCase().replace('_', '-')));
@@ -39,13 +37,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problemDetail;
     }
 
-    // ---- Spring Security ----
-
-    private static HttpHeaders headersFor(ApiException exception) {
+    private static HttpHeaders buildResponseHeaders(ApiException exception) {
         HttpHeaders headers = new HttpHeaders();
         ErrorCode errorCode = exception.getErrorCode();
         if (errorCode.getStatus() == HttpStatus.UNAUTHORIZED) {
-            headers.set(HttpHeaders.WWW_AUTHENTICATE, challenge(errorCode));
+            headers.set(HttpHeaders.WWW_AUTHENTICATE, buildAuthenticationChallenge(errorCode));
         }
         if (exception instanceof TooManyRequestsException rateLimitException) {
             headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(rateLimitException.getRetryAfter().toSeconds()));
@@ -53,28 +49,25 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return headers;
     }
 
-    private static String challenge(ErrorCode errorCode) {
+    private static String buildAuthenticationChallenge(ErrorCode errorCode) {
         return errorCode == ErrorCode.TOKEN_INVALID
             ? "Bearer realm=\"aether\", error=\"invalid_token\""
             : "Bearer realm=\"aether\"";
     }
 
-    // ---- validation / parsing ----
-
     @ExceptionHandler(ApiException.class)
-    public ResponseEntity<Object> handleApi(ApiException exception) {
-        return respond(exception);
+    public ResponseEntity<Object> handleApiException(ApiException exception) {
+        return buildErrorResponse(exception);
     }
 
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<Object> handleAuthentication(AuthenticationException exception) {
-        return respond(new ApiException(ErrorCode.UNAUTHENTICATED, "Authentication is required."));
+    public ResponseEntity<Object> handleAuthenticationException(AuthenticationException exception) {
+        return buildErrorResponse(new ApiException(ErrorCode.UNAUTHENTICATED, "Authentication is required."));
     }
 
-    // ---- Method Security ----
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<Object> handleAccessDenied(AccessDeniedException exception) {
-        return respond(new ApiException(ErrorCode.ACCESS_DENIED,
+    public ResponseEntity<Object> handleAccessDeniedException(AccessDeniedException exception) {
+        return buildErrorResponse(new ApiException(ErrorCode.ACCESS_DENIED,
             "You do not have permission to perform this action."));
     }
 
@@ -83,73 +76,71 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                                                                   HttpHeaders headers,
                                                                   HttpStatusCode status,
                                                                   WebRequest request) {
-        List<Map<String, String>> errors = exception.getBindingResult().getFieldErrors().stream()
+        List<Map<String, String>> fieldErrors = exception.getBindingResult().getFieldErrors().stream()
             .map(fieldError -> Map.of("field", fieldError.getField(),
                 "message", Objects.toString(fieldError.getDefaultMessage(), "invalid")))
             .toList();
-        ProblemDetail problemDetail = problem(ErrorCode.VALIDATION_FAILED, "One or more fields are invalid.");
-        problemDetail.setProperty("errors", errors);
+        ProblemDetail problemDetail =
+            buildProblemDetail(ErrorCode.VALIDATION_FAILED, "One or more fields are invalid.");
+        problemDetail.setProperty("errors", fieldErrors);
         return ResponseEntity.badRequest().body(problemDetail);
     }
-
-    // ---- Persistence Layer ----
 
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException exception,
                                                                             HttpHeaders headers,
                                                                             HttpStatusCode status,
                                                                             WebRequest request) {
-        return ResponseEntity.badRequest()
-            .body(problem(ErrorCode.VALIDATION_FAILED, "One or more parameters are invalid."));
+        return buildBadRequest(ErrorCode.VALIDATION_FAILED, "One or more parameters are invalid.");
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<Object> handleConstraintViolation(ConstraintViolationException exception) {
-        return ResponseEntity.badRequest()
-            .body(problem(ErrorCode.VALIDATION_FAILED, "One or more parameters are invalid."));
+    public ResponseEntity<Object> handleConstraintViolationException(ConstraintViolationException exception) {
+        return buildBadRequest(ErrorCode.VALIDATION_FAILED, "One or more parameters are invalid.");
     }
-
-    // ---- Last Resort ----
 
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException exception,
                                                                   HttpHeaders headers,
                                                                   HttpStatusCode status,
                                                                   WebRequest request) {
-        return ResponseEntity.badRequest()
-            .body(problem(ErrorCode.MALFORMED_REQUEST, "Request body is missing or malformed."));
+        return buildBadRequest(ErrorCode.MALFORMED_REQUEST, "Request body is missing or malformed.");
     }
 
-    // ---- Helpers ----
-
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Object> handleDataIntegrity(DataIntegrityViolationException exception) {
+    public ResponseEntity<Object> handleDataIntegrityViolation(DataIntegrityViolationException exception) {
         log.warn("Data integrity violation: {}", exception.getMostSpecificCause().getMessage());
-        return respond(new ApiException(ErrorCode.CONFLICT, "The request conflicts with existing data."));
+        return buildErrorResponse(new ApiException(ErrorCode.CONFLICT, "The request conflicts with existing data."));
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
-    public ResponseEntity<Object> handleOptimisticLock(OptimisticLockingFailureException exception) {
-        return respond(new ApiException(ErrorCode.CONFLICT,
+    public ResponseEntity<Object> handleOptimisticLockFailure(OptimisticLockingFailureException exception) {
+        return buildErrorResponse(new ApiException(ErrorCode.CONFLICT,
             "The resource was modified concurrently. Reload and retry."));
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Object> handleUnexpected(Exception exception) {
+    public ResponseEntity<Object> handleUnexpectedException(Exception exception) {
         log.error("Unhandled exception", exception);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-            .body(problem(ErrorCode.INTERNAL_ERROR, "An unexpected error occurred."));
+            .body(buildProblemDetail(ErrorCode.INTERNAL_ERROR, "An unexpected error occurred."));
     }
 
-    private ResponseEntity<Object> respond(ApiException exception) {
+    private ResponseEntity<Object> buildBadRequest(ErrorCode errorCode, String detail) {
+        return ResponseEntity.badRequest().body(buildProblemDetail(errorCode, detail));
+    }
+
+    private ResponseEntity<Object> buildErrorResponse(ApiException exception) {
         ErrorCode errorCode = exception.getErrorCode();
-        logApi(exception);
-        ProblemDetail problemDetail = problem(errorCode, exception.getMessage());
+        logApiException(exception);
+        ProblemDetail problemDetail = buildProblemDetail(errorCode, exception.getMessage());
         exception.getExtensions().forEach(problemDetail::setProperty);
-        return ResponseEntity.status(errorCode.getStatus()).headers(headersFor(exception)).body(problemDetail);
+        return ResponseEntity.status(errorCode.getStatus())
+            .headers(buildResponseHeaders(exception))
+            .body(problemDetail);
     }
 
-    private void logApi(ApiException exception) {
+    private void logApiException(ApiException exception) {
         ErrorCode errorCode = exception.getErrorCode();
         if (errorCode.getStatus().is5xxServerError()) {
             log.error("API error {}", errorCode, exception);

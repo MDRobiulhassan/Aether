@@ -26,24 +26,23 @@ public class UserController {
     private final UserService userService;
     private final AvatarService avatarService;
     private final PasswordService passwordService;
-    private final AuthenticationCookieWriter cookieWriter;
-    private final AuthRateLimiter rateLimiter;
+    private final AuthenticationCookieWriter authenticationCookieWriter;
+    private final AuthRateLimiter authRateLimiter;
 
     @GetMapping
-    public ResponseEntity<?> getMe(@AuthenticationPrincipal AuthenticatedUser user) {
+    public ResponseEntity<?> getCurrentUserProfile(@AuthenticationPrincipal AuthenticatedUser user) {
         return ResponseEntity.ok(userService.getProfile(user.id()));
     }
 
     @PutMapping
-    public ResponseEntity<?> updateMe(@AuthenticationPrincipal AuthenticatedUser user,
-                                      @Valid @RequestBody UpdateProfileRequest request) {
+    public ResponseEntity<?> updateCurrentUserProfile(@AuthenticationPrincipal AuthenticatedUser user,
+                                                      @Valid @RequestBody UpdateProfileRequest request) {
         return ResponseEntity.ok(userService.updateProfile(user.id(), request));
     }
 
     @PostMapping("/avatar/upload-url")
-    public ResponseEntity<?> createAvatarUpload(
-        @AuthenticationPrincipal AuthenticatedUser user,
-        @Valid @RequestBody AvatarUploadRequest request) {
+    public ResponseEntity<?> createAvatarUpload(@AuthenticationPrincipal AuthenticatedUser user,
+                                                @Valid @RequestBody AvatarUploadRequest request) {
         return ResponseEntity.ok(avatarService.createUpload(user.id(), request));
     }
 
@@ -57,9 +56,9 @@ public class UserController {
     public ResponseEntity<?> changePassword(@AuthenticationPrincipal AuthenticatedUser user,
                                             @Valid @RequestBody ChangePasswordRequest request,
                                             HttpServletResponse response) {
-        rateLimiter.passwordChange(user.id());
+        authRateLimiter.enforcePasswordChangeLimit(user.id());
         AuthTokensDTO tokens = passwordService.changePassword(user.id(), request);
-        cookieWriter.addAuthCookies(response, tokens.accessToken(), tokens.refreshToken());
+        authenticationCookieWriter.addAuthCookies(response, tokens.accessToken(), tokens.refreshToken());
         return ResponseEntity.noContent().build();
     }
 }

@@ -16,55 +16,55 @@ public class OAuthProfileMapper {
 
     private static final String DEFAULT_NAME = "Aether user";
 
-    public OAuthProfileDTO from(String registrationId, OAuth2User user) {
+    public OAuthProfileDTO toOAuthProfile(String registrationId, OAuth2User oauthUser) {
         return switch (registrationId.toLowerCase(Locale.ROOT)) {
-            case "google" -> fromGoogle(user);
-            case "github" -> fromGithub(user);
+            case "google" -> fromGoogle(oauthUser);
+            case "github" -> fromGithub(oauthUser);
             default -> throw AuthException.unauthenticated();
         };
     }
 
-    private OAuthProfileDTO fromGoogle(OAuth2User user) {
-        String email = user.getAttribute("email");
-        String name = user.getAttribute("name");
+    private OAuthProfileDTO fromGoogle(OAuth2User oauthUser) {
+        String email = oauthUser.getAttribute("email");
+        String name = oauthUser.getAttribute("name");
 
         return new OAuthProfileDTO(
             AuthProvider.GOOGLE,
-            user.getAttribute("sub"),
+            oauthUser.getAttribute("sub"),
             email,
-            Boolean.TRUE.equals(user.getAttribute("email_verified")),
-            displayName(name, localPart(email)),
-            user.getAttribute("picture")
+            Boolean.TRUE.equals(oauthUser.getAttribute("email_verified")),
+            resolveDisplayName(name, extractLocalPart(email)),
+            oauthUser.getAttribute("picture")
         );
     }
 
-    private OAuthProfileDTO fromGithub(OAuth2User user) {
-        Object id = user.getAttribute("id");
-        String email = user.getAttribute("email");
-        String name = user.getAttribute("name");
-        String login = user.getAttribute("login");
+    private OAuthProfileDTO fromGithub(OAuth2User oauthUser) {
+        Object githubId = oauthUser.getAttribute("id");
+        String email = oauthUser.getAttribute("email");
+        String name = oauthUser.getAttribute("name");
+        String login = oauthUser.getAttribute("login");
 
         return new OAuthProfileDTO(
             AuthProvider.GITHUB,
-            id == null ? null : id.toString(),
+            githubId == null ? null : githubId.toString(),
             email,
-            Boolean.TRUE.equals(user.getAttribute("email_verified")),
-            displayName(name, login, localPart(email)),
-            user.getAttribute("avatar_url")
+            Boolean.TRUE.equals(oauthUser.getAttribute("email_verified")),
+            resolveDisplayName(name, login, extractLocalPart(email)),
+            oauthUser.getAttribute("avatar_url")
         );
     }
 
-    private String displayName(String... candidates) {
-        String name = Stream.of(candidates)
+    private String resolveDisplayName(String... candidates) {
+        String displayName = Stream.of(candidates)
             .filter(Objects::nonNull)
             .map(String::trim)
             .filter(candidate -> !candidate.isEmpty())
             .findFirst()
             .orElse(DEFAULT_NAME);
-        return name.substring(0, Math.min(name.length(), User.NAME_MAX_LENGTH));
+        return displayName.substring(0, Math.min(displayName.length(), User.NAME_MAX_LENGTH));
     }
 
-    private String localPart(String email) {
+    private String extractLocalPart(String email) {
         return email == null ? null : email.split("@", 2)[0];
     }
 }

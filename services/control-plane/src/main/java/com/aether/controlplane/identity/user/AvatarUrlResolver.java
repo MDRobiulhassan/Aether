@@ -11,13 +11,13 @@ public class AvatarUrlResolver {
 
     public static final String KEY_PREFIX = "avatars/";
 
-    private final ObjectStoragePort storage;
+    private final ObjectStoragePort objectStoragePort;
 
     @Named("avatarUrl")
-    public String resolve(String stored) {
-        if (stored == null || !stored.startsWith(KEY_PREFIX)) {
-            return stored;
+    public String resolve(String storedValue) {
+        if (storedValue == null || !storedValue.startsWith(KEY_PREFIX)) {
+            return storedValue;
         }
-        return storage.presignDownload(stored).toString();
+        return objectStoragePort.presignDownload(storedValue).toString();
     }
 }

@@ -13,18 +13,18 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class InvitationMailListener {
 
-    private final MailDispatcher mail;
+    private final MailDispatcher mailDispatcher;
 
     @Value("${aether.frontend-url}")
     private String frontendUrl;
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    public void on(InvitationCreatedEvent event) {
-        String link = frontendUrl + "/invitations/accept?token=" + event.token();
-        mail.send(event.email(), "You're invited to an Aether organization",
+    public void sendInvitationEmail(InvitationCreatedEvent event) {
+        String invitationLink = frontendUrl + "/invitations/accept?token=" + event.token();
+        mailDispatcher.send(event.email(), "You're invited to an Aether organization",
             "You have been invited to join \"" + event.organizationName() + "\" on Aether.\n\n"
-                + link + "\n\n"
+                + invitationLink + "\n\n"
                 + "Sign in with this email address to accept. The link expires in "
                 + event.ttl().toDays() + " days.");
     }

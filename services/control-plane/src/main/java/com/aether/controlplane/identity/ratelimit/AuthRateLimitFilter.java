@@ -20,43 +20,44 @@ import java.util.Optional;
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final Map<RequestMatcher, RateLimitRule> RULES = Map.of(
-        post("/api/v1/auth/login"), AuthRateLimits.LOGIN_IP,
-        post("/api/v1/auth/signup"), AuthRateLimits.SIGNUP_IP,
-        post("/api/v1/auth/verify-email/resend"), AuthRateLimits.OTP_SEND_IP,
-        post("/api/v1/auth/forgot-password"), AuthRateLimits.OTP_SEND_IP,
-        post("/api/v1/auth/verify-otp"), AuthRateLimits.OTP_VERIFY_IP,
-        post("/api/v1/auth/verify-email"), AuthRateLimits.OTP_VERIFY_IP,
-        post("/api/v1/auth/reset-password"), AuthRateLimits.OTP_VERIFY_IP
+        postMatcher("/api/v1/auth/login"), AuthRateLimits.LOGIN_IP,
+        postMatcher("/api/v1/auth/signup"), AuthRateLimits.SIGNUP_IP,
+        postMatcher("/api/v1/auth/verify-email/resend"), AuthRateLimits.OTP_SEND_IP,
+        postMatcher("/api/v1/auth/forgot-password"), AuthRateLimits.OTP_SEND_IP,
+        postMatcher("/api/v1/auth/verify-otp"), AuthRateLimits.OTP_VERIFY_IP,
+        postMatcher("/api/v1/auth/verify-email"), AuthRateLimits.OTP_VERIFY_IP,
+        postMatcher("/api/v1/auth/reset-password"), AuthRateLimits.OTP_VERIFY_IP
     );
 
-    private final RateLimitPort limiter;
-    private final DelegatingSecurityErrorHandler errorHandler;
+    private final RateLimitPort rateLimitPort;
+    private final DelegatingSecurityErrorHandler securityErrorHandler;
 
-    public AuthRateLimitFilter(RateLimitPort limiter, DelegatingSecurityErrorHandler errorHandler) {
-        this.limiter = limiter;
-        this.errorHandler = errorHandler;
+    public AuthRateLimitFilter(RateLimitPort rateLimitPort,
+                               DelegatingSecurityErrorHandler securityErrorHandler) {
+        this.rateLimitPort = rateLimitPort;
+        this.securityErrorHandler = securityErrorHandler;
     }
 
-    private static RequestMatcher post(String path) {
+    private static RequestMatcher postMatcher(String path) {
         return PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, path);
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-                                    FilterChain chain) throws ServletException, IOException {
-        Optional<RateLimitRule> rule = ruleFor(request);
-        if (rule.isPresent()) {
+                                    FilterChain filterChain) throws ServletException, IOException {
+        Optional<RateLimitRule> matchingRule = findRule(request);
+        if (matchingRule.isPresent()) {
             try {
-                limiter.check(rule.get(), request.getRemoteAddr());
-            } catch (TooManyRequestsException e) {
-                errorHandler.resolve(request, response, e);
+                rateLimitPort.enforceLimit(matchingRule.get(), request.getRemoteAddr());
+            } catch (TooManyRequestsException exception) {
+                securityErrorHandler.resolve(request, response, exception);
                 return;
             }
         }
-        chain.doFilter(request, response);
+        filterChain.doFilter(request, response);
     }
 
-    private Optional<RateLimitRule> ruleFor(HttpServletRequest request) {
+    private Optional<RateLimitRule> findRule(HttpServletRequest request) {
         return RULES.entrySet().stream()
             .filter(entry -> entry.getKey().matches(request))
             .map(Map.Entry::getValue)

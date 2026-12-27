@@ -28,30 +28,30 @@ public class CookieUtil {
     }
 
     public ResponseCookie createAccessCookie(String token) {
-        return build(ACCESS_COOKIE, token, "/", cookieSameSite, jwtProperties.accessTtl());
+        return buildCookie(ACCESS_COOKIE, token, "/", cookieSameSite, jwtProperties.accessTtl());
     }
 
     public ResponseCookie createRefreshCookie(String token) {
-        return build(REFRESH_COOKIE, token, REFRESH_PATH, refreshSameSite(), jwtProperties.refreshTtl());
+        return buildCookie(REFRESH_COOKIE, token, REFRESH_PATH, resolveRefreshSameSite(), jwtProperties.refreshTtl());
     }
 
     public ResponseCookie createOAuthStateCookie(String state, Duration maxAge) {
-        return build(OAUTH_STATE_COOKIE, state, OAUTH_PATH, "Lax", maxAge);
+        return buildCookie(OAUTH_STATE_COOKIE, state, OAUTH_PATH, "Lax", maxAge);
     }
 
     public ResponseCookie clearAccessCookie() {
-        return build(ACCESS_COOKIE, "", "/", cookieSameSite, Duration.ZERO);
+        return buildCookie(ACCESS_COOKIE, "", "/", cookieSameSite, Duration.ZERO);
     }
 
     public ResponseCookie clearRefreshCookie() {
-        return build(REFRESH_COOKIE, "", REFRESH_PATH, refreshSameSite(), Duration.ZERO);
+        return buildCookie(REFRESH_COOKIE, "", REFRESH_PATH, resolveRefreshSameSite(), Duration.ZERO);
     }
 
-    private String refreshSameSite() {
+    private String resolveRefreshSameSite() {
         return "None".equalsIgnoreCase(cookieSameSite) ? "None" : "Strict";
     }
 
-    private ResponseCookie build(String name, String value, String path, String sameSite, Duration maxAge) {
+    private ResponseCookie buildCookie(String name, String value, String path, String sameSite, Duration maxAge) {
         return ResponseCookie.from(name, value)
             .httpOnly(true)
             .secure(cookieSecure)

@@ -12,10 +12,10 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class RoleFinder {
 
-    private final RoleRepository roles;
+    private final RoleRepository roleRepository;
 
-    public Role get(OrganizationRole role) {
-        return roles.findByScopeAndName(RoleScope.ORGANIZATION, role.name())
+    public Role findOrganizationRole(OrganizationRole organizationRole) {
+        return roleRepository.findByScopeAndName(RoleScope.ORGANIZATION, organizationRole.name())
             .orElseThrow(() -> new ResourceNotFoundException("Role"));
     }
 }

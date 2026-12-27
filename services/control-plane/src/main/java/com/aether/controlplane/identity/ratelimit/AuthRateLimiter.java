@@ -12,23 +12,25 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AuthRateLimiter {
 
-    private final RateLimitPort limiter;
+    private final RateLimitPort rateLimitPort;
 
-    public void login(String email) {
-        limiter.check(AuthRateLimits.LOGIN_ACCOUNT, accountKey(email));
+    public void enforceLoginLimit(String email) {
+        rateLimitPort.enforceLimit(AuthRateLimits.LOGIN_ACCOUNT, buildAccountKey(email));
     }
 
-    public void otpSend(String email) {
-        limiter.check(AuthRateLimits.OTP_SEND_ACCOUNT, accountKey(email));
+    public void enforceOtpSendLimit(String email) {
+        rateLimitPort.enforceLimit(AuthRateLimits.OTP_SEND_ACCOUNT, buildAccountKey(email));
     }
 
-    public void otpVerify(String email) {
-        limiter.check(AuthRateLimits.OTP_VERIFY_ACCOUNT, accountKey(email));
+    public void enforceOtpVerifyLimit(String email) {
+        rateLimitPort.enforceLimit(AuthRateLimits.OTP_VERIFY_ACCOUNT, buildAccountKey(email));
     }
 
-    private String accountKey(String email) {
+    public void enforcePasswordChangeLimit(UUID userId) {
+        rateLimitPort.enforceLimit(AuthRateLimits.PASSWORD_CHANGE_ACCOUNT, userId.toString());
+    }
+
+    private String buildAccountKey(String email) {
         return TokenHasher.sha256Hex(User.normalizeEmail(email));
     }
-
-    public void passwordChange(UUID userId) {limiter.check(AuthRateLimits.PASSWORD_CHANGE_ACCOUNT, userId.toString());}
 }

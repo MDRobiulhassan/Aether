@@ -19,49 +19,49 @@ import java.net.URI;
 class S3ObjectStorageAdapter implements ObjectStoragePort {
 
     private final S3Client s3Client;
-    private final S3Presigner presigner;
+    private final S3Presigner s3Presigner;
     private final StorageProperties storageProperties;
 
     @Override
     public URI presignUpload(String key, String contentType, long size) {
-        PutObjectRequest put = PutObjectRequest.builder()
+        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
             .bucket(storageProperties.bucket())
             .key(key)
             .contentType(contentType)
             .contentLength(size)
             .build();
-        PutObjectPresignRequest request = PutObjectPresignRequest.builder()
+        PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()
             .signatureDuration(storageProperties.uploadUrlTtl())
-            .putObjectRequest(put)
+            .putObjectRequest(putObjectRequest)
             .build();
-        return URI.create(presigner.presignPutObject(request).url().toExternalForm());
+        return URI.create(s3Presigner.presignPutObject(presignRequest).url().toExternalForm());
     }
 
     @Override
     public boolean existsObject(String key) {
         try {
-            s3Client.headObject(b -> b.bucket(storageProperties.bucket()).key(key));
+            s3Client.headObject(headRequest -> headRequest.bucket(storageProperties.bucket()).key(key));
             return true;
-        } catch (NoSuchKeyException e) {
+        } catch (NoSuchKeyException exception) {
             return false;
         }
     }
 
     @Override
     public URI presignDownload(String key) {
-        GetObjectPresignRequest request = GetObjectPresignRequest.builder()
+        GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
             .signatureDuration(storageProperties.downloadUrlTtl())
-            .getObjectRequest(get -> get.bucket(storageProperties.bucket()).key(key))
+            .getObjectRequest(getRequest -> getRequest.bucket(storageProperties.bucket()).key(key))
             .build();
-        return URI.create(presigner.presignGetObject(request).url().toExternalForm());
+        return URI.create(s3Presigner.presignGetObject(presignRequest).url().toExternalForm());
     }
 
     @Override
     public void deleteObject(String key) {
         try {
-            s3Client.deleteObject(b -> b.bucket(storageProperties.bucket()).key(key));
-        } catch (SdkException e) {
-            log.warn("Could not delete object {}", key, e);
+            s3Client.deleteObject(deleteRequest -> deleteRequest.bucket(storageProperties.bucket()).key(key));
+        } catch (SdkException exception) {
+            log.warn("Could not delete object {}", key, exception);
         }
     }
 }

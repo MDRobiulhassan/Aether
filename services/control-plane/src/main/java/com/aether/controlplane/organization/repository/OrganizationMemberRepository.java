@@ -14,34 +14,43 @@ import java.util.UUID;
 public interface OrganizationMemberRepository extends JpaRepository<OrganizationMember, UUID> {
 
     @Query("""
-        select count(m) > 0 from OrganizationMember m join m.organization o
-        where o.id = :organizationId and m.user.id = :userId and o.deletedAt is null
+        select count(membership) > 0 from OrganizationMember membership
+        join membership.organization organization
+        where organization.id = :organizationId and membership.user.id = :userId
+          and organization.deletedAt is null
         """)
     boolean existsByOrganizationIdAndUserId(@Param("organizationId") UUID organizationId,
                                             @Param("userId") UUID userId);
 
     @Query("""
-        select count(rp) > 0 from OrganizationMember m, RolePermission rp
-        where rp.role = m.role and m.organization.id = :organizationId
-          and m.user.id = :userId and rp.permission.code = :code
+        select count(rolePermission) > 0
+        from OrganizationMember membership, RolePermission rolePermission
+        where rolePermission.role = membership.role
+          and membership.organization.id = :organizationId
+          and membership.user.id = :userId
+          and rolePermission.permission.code = :permissionCode
         """)
     boolean hasPermission(@Param("organizationId") UUID organizationId,
                           @Param("userId") UUID userId,
-                          @Param("code") String code);
+                          @Param("permissionCode") String permissionCode);
 
     boolean existsByOrganizationIdAndUserEmail(UUID organizationId, String email);
 
     @Query("""
-        select m from OrganizationMember m join fetch m.organization o join fetch m.role
-        where m.user.id = :userId and o.deletedAt is null
-        order by o.name
+        select membership from OrganizationMember membership
+        join fetch membership.organization organization
+        join fetch membership.role
+        where membership.user.id = :userId and organization.deletedAt is null
+        order by organization.name
         """)
     List<OrganizationMember> findAllOfUser(@Param("userId") UUID userId);
 
     @Query("""
-        select m from OrganizationMember m join fetch m.user join fetch m.role
-        where m.organization.id = :organizationId
-        order by m.createdAt
+        select membership from OrganizationMember membership
+        join fetch membership.user
+        join fetch membership.role
+        where membership.organization.id = :organizationId
+        order by membership.createdAt
         """)
     List<OrganizationMember> findAllOfOrganization(@Param("organizationId") UUID organizationId);
 
@@ -49,11 +58,10 @@ public interface OrganizationMemberRepository extends JpaRepository<Organization
 
     Optional<OrganizationMember> findByIdAndOrganizationId(UUID id, UUID organizationId);
 
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
-        select m from OrganizationMember m
-        where m.organization.id = :organizationId and m.role.id = :roleId
+        select membership from OrganizationMember membership
+        where membership.organization.id = :organizationId and membership.role.id = :roleId
         """)
     List<OrganizationMember> lockByRole(@Param("organizationId") UUID organizationId,
                                         @Param("roleId") UUID roleId);

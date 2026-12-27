@@ -1,4 +1,3 @@
-
 package com.aether.controlplane.identity.oauth;
 
 import lombok.RequiredArgsConstructor;
@@ -26,32 +25,31 @@ public class GithubEmailClient {
         try {
             return fetchEmails(accessToken).stream()
                 .filter(this::isPrimaryAndVerified)
-                .map(email -> (String) email.get("email"))
+                .map(emailEntry -> (String) emailEntry.get("email"))
                 .filter(Objects::nonNull)
                 .findFirst();
-        } catch (RestClientException e) {
-            log.warn("GitHub email lookup failed: {}", e.getMessage());
+        } catch (RestClientException exception) {
+            log.warn("GitHub email lookup failed: {}", exception.getMessage());
             throw new OAuth2AuthenticationException(
                 new OAuth2Error("github_email_lookup_failed"),
                 "Could not read GitHub emails",
-                e
+                exception
             );
         }
     }
 
     private List<Map<String, Object>> fetchEmails(String accessToken) {
-        List<Map<String, Object>> emails = ((RestClient.RequestHeadersSpec<?>) githubRestClient.get()
+        List<Map<String, Object>> emailEntries = githubRestClient.get()
             .uri("/user/emails")
-            .headers(headers -> headers.setBearerAuth(accessToken)))
+            .headers(headers -> headers.setBearerAuth(accessToken))
             .retrieve()
             .body(new ParameterizedTypeReference<>() {
             });
-        return emails == null ? List.of() : emails;
+        return emailEntries == null ? List.of() : emailEntries;
     }
 
-
-    private boolean isPrimaryAndVerified(Map<String, Object> email) {
-        return Boolean.TRUE.equals(email.get("primary"))
-            && Boolean.TRUE.equals(email.get("verified"));
+    private boolean isPrimaryAndVerified(Map<String, Object> emailEntry) {
+        return Boolean.TRUE.equals(emailEntry.get("primary"))
+            && Boolean.TRUE.equals(emailEntry.get("verified"));
     }
 }

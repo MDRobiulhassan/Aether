@@ -20,44 +20,44 @@ public class TenantContextFilter extends OncePerRequestFilter {
 
     private static final String TENANT_HEADER = "X-Tenant-Id";
 
-    private final TenantAccessPort membership;
-    private final HandlerExceptionResolver errorResolver;
+    private final TenantAccessPort tenantAccessPort;
+    private final HandlerExceptionResolver exceptionResolver;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-                                    FilterChain chain) throws ServletException, IOException {
+                                    FilterChain filterChain) throws ServletException, IOException {
         try {
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            if (auth != null && auth.getPrincipal() instanceof TenantPrincipal principal) {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication != null && authentication.getPrincipal() instanceof TenantPrincipal principal) {
                 try {
-                    establish(request.getHeader(TENANT_HEADER), principal.getUserId());
-                } catch (ApiException e) {
-                    errorResolver.resolveException(request, response, null, e);
+                    establishTenantContext(request.getHeader(TENANT_HEADER), principal.getUserId());
+                } catch (ApiException exception) {
+                    exceptionResolver.resolveException(request, response, null, exception);
                     return;
                 }
             }
-            chain.doFilter(request, response);
+            filterChain.doFilter(request, response);
         } finally {
             TenantContext.clear();
         }
     }
 
-    private void establish(String header, UUID userId) {
+    private void establishTenantContext(String tenantHeader, UUID userId) {
         TenantContext.set(null, userId);
-        if (header == null || header.isBlank()) {
+        if (tenantHeader == null || tenantHeader.isBlank()) {
             return;
         }
-        UUID tenantId = parse(header.trim());
-        if (!membership.hasAccess(tenantId, userId)) {
+        UUID tenantId = parseTenantId(tenantHeader.trim());
+        if (!tenantAccessPort.hasAccess(tenantId, userId)) {
             throw new ApiException(ErrorCode.ACCESS_DENIED, "Not a member of this organization.");
         }
         TenantContext.set(tenantId, userId);
     }
 
-    private UUID parse(String value) {
+    private UUID parseTenantId(String value) {
         try {
             return UUID.fromString(value);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException exception) {
             throw new ApiException(ErrorCode.MALFORMED_REQUEST, "Invalid organization id.");
         }
     }

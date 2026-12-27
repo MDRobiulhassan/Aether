@@ -14,27 +14,27 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 @EnableConfigurationProperties(StorageProperties.class)
 public class StorageConfig {
 
-    private static StaticCredentialsProvider credentials(StorageProperties props) {
+    private static StaticCredentialsProvider buildCredentialsProvider(StorageProperties storageProperties) {
         return StaticCredentialsProvider.create(
-            AwsBasicCredentials.create(props.accessKey(), props.secretKey()));
+            AwsBasicCredentials.create(storageProperties.accessKey(), storageProperties.secretKey()));
     }
 
     @Bean
-    S3Client s3Client(StorageProperties props) {
+    S3Client s3Client(StorageProperties storageProperties) {
         return S3Client.builder()
-            .endpointOverride(props.endpoint())
-            .region(Region.of(props.region()))
-            .credentialsProvider(credentials(props))
+            .endpointOverride(storageProperties.endpoint())
+            .region(Region.of(storageProperties.region()))
+            .credentialsProvider(buildCredentialsProvider(storageProperties))
             .forcePathStyle(true)
             .build();
     }
 
     @Bean
-    S3Presigner s3Presigner(StorageProperties props) {
+    S3Presigner s3Presigner(StorageProperties storageProperties) {
         return S3Presigner.builder()
-            .endpointOverride(props.endpoint())
-            .region(Region.of(props.region()))
-            .credentialsProvider(credentials(props))
+            .endpointOverride(storageProperties.endpoint())
+            .region(Region.of(storageProperties.region()))
+            .credentialsProvider(buildCredentialsProvider(storageProperties))
             .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build())
             .build();
     }

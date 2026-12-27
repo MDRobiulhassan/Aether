@@ -1,7 +1,5 @@
 package com.aether.controlplane.identity.serviceimpl;
 
-import com.aether.controlplane.identity.token.AuthTokenIssuer;
-import com.aether.controlplane.identity.token.RefreshTokenManager;
 import com.aether.controlplane.identity.dto.internal.AuthTokensDTO;
 import com.aether.controlplane.identity.dto.internal.OAuthProfileDTO;
 import com.aether.controlplane.identity.entity.User;
@@ -14,8 +12,9 @@ import com.aether.controlplane.identity.mapper.provider.OAuthProfileMapper;
 import com.aether.controlplane.identity.repository.UserIdentityRepository;
 import com.aether.controlplane.identity.repository.UserRepository;
 import com.aether.controlplane.identity.service.OAuth2LoginService;
+import com.aether.controlplane.identity.token.AuthTokenIssuer;
+import com.aether.controlplane.identity.token.RefreshTokenManager;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,23 +24,22 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class OAuth2LoginServiceImpl implements OAuth2LoginService {
 
     private final UserRepository userRepository;
-    private final UserIdentityRepository identityRepository;
-    private final OAuthProfileMapper oauthProfileMapper;
+    private final UserIdentityRepository userIdentityRepository;
+    private final OAuthProfileMapper oAuthProfileMapper;
     private final RefreshTokenManager refreshTokenManager;
-    private final AuthTokenIssuer tokenIssuer;
+    private final AuthTokenIssuer authTokenIssuer;
 
     @Override
     @Transactional
     public AuthTokensDTO login(String registrationId, OAuth2User oauthUser) {
-        OAuthProfileDTO profile = oauthProfileMapper.from(registrationId, oauthUser);
+        OAuthProfileDTO profile = oAuthProfileMapper.toOAuthProfile(registrationId, oauthUser);
         validateProfile(profile);
         User user = resolveUser(profile);
         validateUserStatus(user);
-        return tokenIssuer.issueFor(user.getId());
+        return authTokenIssuer.issueFor(user.getId());
     }
 
     private void validateProfile(OAuthProfileDTO profile) {
@@ -58,7 +56,6 @@ public class OAuth2LoginServiceImpl implements OAuth2LoginService {
 
     private User resolveUser(OAuthProfileDTO profile) {
         Instant now = Instant.now();
-
         return findIdentity(profile)
             .map(identity -> updateExistingIdentity(identity, now))
             .orElseGet(() -> resolveNewIdentity(profile, now));
@@ -74,7 +71,7 @@ public class OAuth2LoginServiceImpl implements OAuth2LoginService {
     }
 
     private Optional<UserIdentity> findIdentity(OAuthProfileDTO profile) {
-        return identityRepository.findByProviderAndProviderSubject(profile.provider(), profile.subject());
+        return userIdentityRepository.findByProviderAndProviderSubject(profile.provider(), profile.subject());
     }
 
     private void validateVerifiedEmail(OAuthProfileDTO profile) {
@@ -83,18 +80,12 @@ public class OAuth2LoginServiceImpl implements OAuth2LoginService {
         }
     }
 
-    private Optional<User> findUserByEmail(String email) {
-        return userRepository.findByEmail(email);
-    }
-
     private User createUser(OAuthProfileDTO profile, String email, Instant now) {
-        User user = UserEntityMapper.toNewOAuthUser(profile, email, now);
-        return userRepository.save(user);
+        return userRepository.save(UserEntityMapper.toNewOAuthUser(profile, email, now));
     }
 
     private void createIdentity(User user, OAuthProfileDTO profile, Instant now) {
-        UserIdentity identity = UserIdentityMapper.toEntity(user, profile, now);
-        identityRepository.save(identity);
+        userIdentityRepository.save(UserIdentityMapper.toEntity(user, profile, now));
     }
 
     private User updateExistingIdentity(UserIdentity identity, Instant now) {
@@ -107,8 +98,8 @@ public class OAuth2LoginServiceImpl implements OAuth2LoginService {
         validateVerifiedEmail(profile);
         String email = User.normalizeEmail(profile.email());
 
-        User user = findUserByEmail(email)
-            .map(existing -> claimIfUnverified(existing, now))
+        User user = userRepository.findByEmail(email)
+            .map(existingUser -> claimIfUnverified(existingUser, now))
             .orElseGet(() -> createUser(profile, email, now));
         createIdentity(user, profile, now);
         return user;

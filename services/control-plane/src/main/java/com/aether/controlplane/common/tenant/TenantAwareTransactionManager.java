@@ -8,20 +8,21 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 public class TenantAwareTransactionManager extends JpaTransactionManager {
 
-    public TenantAwareTransactionManager(EntityManagerFactory emf) {
-        super(emf);
+    public TenantAwareTransactionManager(EntityManagerFactory entityManagerFactory) {
+        super(entityManagerFactory);
     }
 
     @Override
     protected void doBegin(Object transaction, TransactionDefinition definition) {
         super.doBegin(transaction, definition);
 
-        TenantContext.Ctx ctx = TenantContext.get();
-        if (ctx == null) {
+        TenantContext.TenantIdentity tenantIdentity = TenantContext.current();
+        if (tenantIdentity == null) {
             return;
         }
-        EntityManagerHolder holder = (EntityManagerHolder)
+        EntityManagerHolder entityManagerHolder = (EntityManagerHolder)
             TransactionSynchronizationManager.getResource(obtainEntityManagerFactory());
-        RlsSettings.apply(holder.getEntityManager(), ctx.tenantId(), ctx.userId());
+        RowLevelSecuritySettings.applyToCurrentTransaction(
+            entityManagerHolder.getEntityManager(), tenantIdentity.tenantId(), tenantIdentity.userId());
     }
 }

@@ -12,11 +12,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 class TenantAccessAdapter implements TenantAccessPort {
 
-    private final OrganizationMemberRepository members;
+    private final OrganizationMemberRepository organizationMemberRepository;
 
     @Override
     @Transactional(readOnly = true)
     public boolean hasAccess(UUID tenantId, UUID userId) {
-        return members.existsByOrganizationIdAndUserId(tenantId, userId);
+        return organizationMemberRepository.existsByOrganizationIdAndUserId(tenantId, userId);
     }
 }

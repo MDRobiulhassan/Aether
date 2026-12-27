@@ -27,7 +27,7 @@ public class MemberServiceImpl implements MemberService {
     private final MembershipFinder membershipFinder;
     private final MemberRolePolicy memberRolePolicy;
     private final RoleFinder roleFinder;
-    private final OrganizationMemberDtoMapper organizationMemberMapper;
+    private final OrganizationMemberDtoMapper organizationMemberDtoMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -35,7 +35,7 @@ public class MemberServiceImpl implements MemberService {
         return organizationMemberRepository
             .findAllOfOrganization(TenantContext.requireTenantId())
             .stream()
-            .map(organizationMemberMapper::toResponse)
+            .map(organizationMemberDtoMapper::toResponse)
             .toList();
     }
 
@@ -43,20 +43,20 @@ public class MemberServiceImpl implements MemberService {
     @PreAuthorize("@organizationAuthorizer.hasPermission('member:manage')")
     @Transactional
     public MemberResponse changeMemberRole(UUID actorUserId, UUID memberId, ChangeRoleRequest request) {
-        OrganizationMember actor = membershipFinder.ofUser(actorUserId);
-        OrganizationMember target = membershipFinder.byId(memberId);
-        Role newRole = roleFinder.get(request.role());
+        OrganizationMember actor = membershipFinder.findByUserId(actorUserId);
+        OrganizationMember target = membershipFinder.findByMemberId(memberId);
+        Role newRole = roleFinder.findOrganizationRole(request.role());
         validateRoleChange(actor, target, newRole);
         applyRoleChange(target, newRole);
-        return organizationMemberMapper.toResponse(target);
+        return organizationMemberDtoMapper.toResponse(target);
     }
 
     @Override
     @PreAuthorize("@organizationAuthorizer.hasPermission('member:manage')")
     @Transactional
     public void removeMember(UUID actorUserId, UUID memberId) {
-        OrganizationMember actor = membershipFinder.ofUser(actorUserId);
-        OrganizationMember target = membershipFinder.byId(memberId);
+        OrganizationMember actor = membershipFinder.findByUserId(actorUserId);
+        OrganizationMember target = membershipFinder.findByMemberId(memberId);
         memberRolePolicy.requireCanManage(actor, target);
         deleteMember(target);
     }
@@ -64,7 +64,7 @@ public class MemberServiceImpl implements MemberService {
     @Override
     @Transactional
     public void leaveOrganization(UUID userId) {
-        deleteMember(membershipFinder.ofUser(userId));
+        deleteMember(membershipFinder.findByUserId(userId));
     }
 
     private void validateRoleChange(OrganizationMember actor, OrganizationMember target, Role newRole) {

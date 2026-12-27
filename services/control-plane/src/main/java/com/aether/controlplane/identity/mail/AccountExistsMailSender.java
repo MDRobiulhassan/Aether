@@ -9,11 +9,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class AccountExistsMailSender {
 
-    private final MailDispatcher mail;
+    private final MailDispatcher mailDispatcher;
 
     @Async
-    public void send(String to) {
-        mail.send(to, "You already have an Aether account",
+    public void send(String recipientAddress) {
+        mailDispatcher.send(recipientAddress, "You already have an Aether account",
             "Someone tried to sign up with this email. You already have an account: "
                 + "sign in, or use \"Forgot password\" if you can't remember your password.\n\n"
                 + "If this wasn't you, you can ignore this email.");

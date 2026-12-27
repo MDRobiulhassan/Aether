@@ -16,11 +16,11 @@ public class OneTimeCodeMapper {
         String codeHash,
         Instant expiresAt
     ) {
-        OneTimeCode code = new OneTimeCode();
-        code.setUser(user);
-        code.setPurpose(purpose);
-        code.setCodeHash(codeHash);
-        code.setExpiresAt(expiresAt);
-        return code;
+        OneTimeCode oneTimeCode = new OneTimeCode();
+        oneTimeCode.setUser(user);
+        oneTimeCode.setPurpose(purpose);
+        oneTimeCode.setCodeHash(codeHash);
+        oneTimeCode.setExpiresAt(expiresAt);
+        return oneTimeCode;
     }
 }

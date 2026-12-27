@@ -14,17 +14,17 @@ import java.util.UUID;
 
 public interface OrganizationInvitationRepository extends JpaRepository<OrganizationInvitation, UUID> {
 
-    @Query(value = "select auth_find_invitation_org(:hash)", nativeQuery = true)
-    Optional<UUID> findOrganizationIdByTokenHash(@Param("hash") String hash);
+    @Query(value = "select auth_find_invitation_org(:tokenHash)", nativeQuery = true)
+    Optional<UUID> findOrganizationIdByTokenHash(@Param("tokenHash") String tokenHash);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select i from OrganizationInvitation i where i.tokenHash = :hash")
-    Optional<OrganizationInvitation> findByTokenHashForUpdate(@Param("hash") String hash);
+    @Query("select invitation from OrganizationInvitation invitation where invitation.tokenHash = :tokenHash")
+    Optional<OrganizationInvitation> findByTokenHashForUpdate(@Param("tokenHash") String tokenHash);
 
     @Query("""
-        select i from OrganizationInvitation i join fetch i.role
-        where i.organization.id = :organizationId and i.acceptedAt is null
-        order by i.createdAt desc
+        select invitation from OrganizationInvitation invitation join fetch invitation.role
+        where invitation.organization.id = :organizationId and invitation.acceptedAt is null
+        order by invitation.createdAt desc
         """)
     List<OrganizationInvitation> findPending(@Param("organizationId") UUID organizationId);
 
@@ -32,8 +32,9 @@ public interface OrganizationInvitationRepository extends JpaRepository<Organiza
 
     @Modifying
     @Query("""
-        delete from OrganizationInvitation i
-        where i.organization.id = :organizationId and i.email = :email and i.acceptedAt is null
+        delete from OrganizationInvitation invitation
+        where invitation.organization.id = :organizationId and invitation.email = :email
+          and invitation.acceptedAt is null
         """)
     void deletePending(@Param("organizationId") UUID organizationId, @Param("email") String email);
 }

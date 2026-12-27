@@ -17,19 +17,24 @@ public interface OneTimeCodeRepository extends JpaRepository<OneTimeCode, UUID> 
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
-        select c from OneTimeCode c
-        where c.user.id = :userId and c.purpose = :purpose
-          and c.usedAt is null and c.expiresAt > :now
-        order by c.createdAt desc
+        select oneTimeCode from OneTimeCode oneTimeCode
+        where oneTimeCode.user.id = :userId and oneTimeCode.purpose = :purpose
+          and oneTimeCode.usedAt is null and oneTimeCode.expiresAt > :now
+        order by oneTimeCode.createdAt desc
         """)
-    List<OneTimeCode> findActiveForUpdate(@Param("userId") UUID userId, @Param("purpose") OtpPurpose purpose, @Param("now") Instant now);
+    List<OneTimeCode> findActiveForUpdate(@Param("userId") UUID userId,
+                                          @Param("purpose") OtpPurpose purpose,
+                                          @Param("now") Instant now);
 
     boolean existsByUserIdAndPurposeAndCreatedAtAfter(UUID userId, OtpPurpose purpose, Instant threshold);
 
     @Modifying
     @Query("""
-        update OneTimeCode c set c.usedAt = :now
-        where c.user.id = :userId and c.purpose = :purpose and c.usedAt is null
+        update OneTimeCode oneTimeCode set oneTimeCode.usedAt = :now
+        where oneTimeCode.user.id = :userId and oneTimeCode.purpose = :purpose
+          and oneTimeCode.usedAt is null
         """)
-    int invalidateActive(@Param("userId") UUID userId, @Param("purpose") OtpPurpose purpose, @Param("now") Instant now);
+    int invalidateActive(@Param("userId") UUID userId,
+                         @Param("purpose") OtpPurpose purpose,
+                         @Param("now") Instant now);
 }

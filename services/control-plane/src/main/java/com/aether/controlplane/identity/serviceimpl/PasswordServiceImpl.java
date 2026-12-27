@@ -34,16 +34,16 @@ public class PasswordServiceImpl implements PasswordService {
     private final UserRepository userRepository;
     private final UserFinder userFinder;
     private final PasswordHasher passwordHasher;
-    private final OneTimeCodeManager oneTimeCodes;
-    private final PasswordResetTicketManager resetTickets;
+    private final OneTimeCodeManager oneTimeCodeManager;
+    private final PasswordResetTicketManager passwordResetTicketManager;
     private final RefreshTokenManager refreshTokenManager;
-    private final AuthTokenIssuer tokenIssuer;
+    private final AuthTokenIssuer authTokenIssuer;
 
     @Override
     @Transactional
     public void requestReset(String email) {
         findActiveByEmail(email)
-            .ifPresent(user -> oneTimeCodes.issue(user, OtpPurpose.PASSWORD_RESET));
+            .ifPresent(user -> oneTimeCodeManager.issue(user, OtpPurpose.PASSWORD_RESET));
     }
 
     @Override
@@ -51,18 +51,18 @@ public class PasswordServiceImpl implements PasswordService {
     public ResetTicketResponse verifyOtp(VerifyOtpRequest request) {
         User user = findActiveByEmail(request.email())
             .orElseThrow(AuthException::oneTimeTokenInvalid);
-        oneTimeCodes.consume(user.getId(), OtpPurpose.PASSWORD_RESET, request.code());
-        return resetTickets.issue(user.getId());
+        oneTimeCodeManager.consume(user.getId(), OtpPurpose.PASSWORD_RESET, request.code());
+        return passwordResetTicketManager.issue(user.getId());
     }
 
     @Override
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
         String passwordHash = passwordHasher.hashConfirmed(request.newPassword(), request.confirmPassword());
-        UUID userId = resetTickets.consume(request.resetToken());
+        UUID userId = passwordResetTicketManager.consume(request.resetToken());
 
         User user = userRepository.findById(userId)
-            .filter(found -> found.getStatus() == UserStatus.ACTIVE)
+            .filter(foundUser -> foundUser.getStatus() == UserStatus.ACTIVE)
             .orElseThrow(AuthException::oneTimeTokenInvalid);
 
         user.setPasswordHash(passwordHash);
@@ -78,9 +78,9 @@ public class PasswordServiceImpl implements PasswordService {
         User user = userFinder.getById(userId);
         validateCurrentPassword(request.currentPassword(), user);
         user.setPasswordHash(passwordHasher.hashConfirmed(request.newPassword(), request.confirmPassword()));
-        resetTickets.invalidate(userId);
+        passwordResetTicketManager.invalidate(userId);
         refreshTokenManager.revokeAllForUser(userId);
-        return tokenIssuer.issueFor(userId);
+        return authTokenIssuer.issueFor(userId);
     }
 
     private Optional<User> findActiveByEmail(String email) {
@@ -90,14 +90,14 @@ public class PasswordServiceImpl implements PasswordService {
 
     private void validateCurrentPassword(String currentPassword, User user) {
         if (user.getPasswordHash() == null) {
-            throw invalidCurrent("No password is set. Use \"Forgot password\" to create one.");
+            throw invalidCurrentPasswordException("No password is set. Use \"Forgot password\" to create one.");
         }
         if (!passwordHasher.matches(currentPassword, user.getPasswordHash())) {
-            throw invalidCurrent("Current password is incorrect.");
+            throw invalidCurrentPasswordException("Current password is incorrect.");
         }
     }
 
-    private ApiException invalidCurrent(String detail) {
-        return new ApiException(ErrorCode.VALIDATION_FAILED, detail).with("field", "currentPassword");
+    private ApiException invalidCurrentPasswordException(String detail) {
+        return new ApiException(ErrorCode.VALIDATION_FAILED, detail).withExtension("field", "currentPassword");
     }
 }

@@ -23,7 +23,7 @@ import java.io.IOException;
 public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
     private final OAuth2LoginService oAuth2LoginService;
-    private final AuthenticationCookieWriter cookieWriter;
+    private final AuthenticationCookieWriter authenticationCookieWriter;
 
     @Value("${aether.frontend-url}")
     private String frontendUrl;
@@ -33,22 +33,24 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
                                         @NonNull HttpServletResponse response,
                                         @NonNull Authentication authentication) throws IOException {
         try {
-            OAuth2AuthenticationToken token = (OAuth2AuthenticationToken) authentication;
-            AuthTokensDTO tokens = oAuth2LoginService.login(token.getAuthorizedClientRegistrationId(), token.getPrincipal());
+            OAuth2AuthenticationToken authenticationToken = (OAuth2AuthenticationToken) authentication;
+            AuthTokensDTO tokens = oAuth2LoginService.login(
+                authenticationToken.getAuthorizedClientRegistrationId(), authenticationToken.getPrincipal());
 
-            cookieWriter.addAuthCookies(response, tokens.accessToken(), tokens.refreshToken());
-            redirect(response, null);
-        } catch (RuntimeException e) {
-            log.warn("OAuth2 login rejected: {}", e.getMessage());
-            redirect(response, "login_failed");
+            authenticationCookieWriter.addAuthCookies(response, tokens.accessToken(), tokens.refreshToken());
+            redirectToFrontend(response, null);
+        } catch (RuntimeException exception) {
+            log.warn("OAuth2 login rejected: {}", exception.getMessage());
+            redirectToFrontend(response, "login_failed");
         }
     }
 
-    private void redirect(HttpServletResponse response, String error) throws IOException {
-        UriComponentsBuilder target = UriComponentsBuilder.fromUriString(frontendUrl).path("/auth/callback");
-        if (error != null) {
-            target.queryParam("error", error);
+    private void redirectToFrontend(HttpServletResponse response, String errorCode) throws IOException {
+        UriComponentsBuilder targetBuilder =
+            UriComponentsBuilder.fromUriString(frontendUrl).path("/auth/callback");
+        if (errorCode != null) {
+            targetBuilder.queryParam("error", errorCode);
         }
-        response.sendRedirect(target.build().toUriString());
+        response.sendRedirect(targetBuilder.build().toUriString());
     }
 }

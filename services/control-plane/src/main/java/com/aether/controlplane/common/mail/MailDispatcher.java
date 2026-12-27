@@ -16,18 +16,18 @@ public class MailDispatcher {
     private final JavaMailSender mailSender;
 
     @Value("${aether.mail.from}")
-    private String from;
+    private String senderAddress;
 
-    public void send(String to, String subject, String text) {
+    public void send(String recipientAddress, String subject, String body) {
         SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(from);
-        message.setTo(to);
+        message.setFrom(senderAddress);
+        message.setTo(recipientAddress);
         message.setSubject(subject);
-        message.setText(text);
+        message.setText(body);
         try {
             mailSender.send(message);
-        } catch (MailException e) {
-            log.error("Failed to send email '{}'", subject, e);
+        } catch (MailException exception) {
+            log.error("Failed to send email '{}'", subject, exception);
         }
     }
 }

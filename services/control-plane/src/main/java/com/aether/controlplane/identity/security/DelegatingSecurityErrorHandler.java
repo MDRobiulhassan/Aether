@@ -13,23 +13,26 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 @Component
 public class DelegatingSecurityErrorHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 
-    private final HandlerExceptionResolver resolver;
+    private final HandlerExceptionResolver exceptionResolver;
 
-    public DelegatingSecurityErrorHandler(@Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver) {
-        this.resolver = resolver;
+    public DelegatingSecurityErrorHandler(
+        @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
+        this.exceptionResolver = exceptionResolver;
     }
 
-    public void resolve(HttpServletRequest request, HttpServletResponse response, Exception ex) {
-        resolver.resolveException(request, response, null, ex);
-    }
-
-    @Override
-    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException ex) {
-        resolve(request, response, ex);
+    public void resolve(HttpServletRequest request, HttpServletResponse response, Exception exception) {
+        exceptionResolver.resolveException(request, response, null, exception);
     }
 
     @Override
-    public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException ex) {
-        resolve(request, response, ex);
+    public void commence(HttpServletRequest request, HttpServletResponse response,
+                         AuthenticationException exception) {
+        resolve(request, response, exception);
+    }
+
+    @Override
+    public void handle(HttpServletRequest request, HttpServletResponse response,
+                       AccessDeniedException exception) {
+        resolve(request, response, exception);
     }
 }

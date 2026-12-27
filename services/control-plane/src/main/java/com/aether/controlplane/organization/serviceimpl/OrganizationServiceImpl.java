@@ -38,7 +38,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final RoleFinder roleFinder;
     private final UserFinder userFinder;
     private final TenantScope tenantScope;
-    private final OrganizationDtoMapper organizationMapper;
+    private final OrganizationDtoMapper organizationDtoMapper;
 
     @Override
     @Transactional
@@ -46,7 +46,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         Organization organization = saveOrganization(request);
         tenantScope.enter(organization.getId(), userId);
         OrganizationMember ownerMembership = createOwnerMembership(organization, userId);
-        return organizationMapper.toResponse(organizationMemberRepository.save(ownerMembership));
+        return organizationDtoMapper.toResponse(organizationMemberRepository.save(ownerMembership));
     }
 
     @Override
@@ -54,40 +54,39 @@ public class OrganizationServiceImpl implements OrganizationService {
     public List<OrganizationResponse> listMyOrganizations(UUID userId) {
         return organizationMemberRepository.findAllOfUser(userId)
             .stream()
-            .map(organizationMapper::toResponse)
+            .map(organizationDtoMapper::toResponse)
             .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public OrganizationResponse getCurrentOrganization(UUID userId) {
-        return organizationMapper.toResponse(membershipFinder.ofUser(userId));
+        return organizationDtoMapper.toResponse(membershipFinder.findByUserId(userId));
     }
 
     @Override
     @PreAuthorize("@organizationAuthorizer.hasPermission('organization:update')")
     @Transactional
     public OrganizationResponse updateCurrentOrganization(UUID userId, UpdateOrganizationRequest request) {
-        OrganizationMember organizationMembership = membershipFinder.ofUser(userId);
-        Organization organization = organizationMembership.getOrganization();
+        OrganizationMember membership = membershipFinder.findByUserId(userId);
+        Organization organization = membership.getOrganization();
         organization.setName(request.name().trim());
         organization.setDescription(request.description());
-        return organizationMapper.toResponse(organizationMembership);
+        return organizationDtoMapper.toResponse(membership);
     }
 
     @Override
     @PreAuthorize("@organizationAuthorizer.hasPermission('organization:delete')")
     @Transactional
     public void deleteCurrentOrganization(UUID userId) {
-        membershipFinder.ofUser(userId)
+        membershipFinder.findByUserId(userId)
             .getOrganization()
             .softDelete(userId);
     }
 
     private Organization saveOrganization(CreateOrganizationRequest request) {
         try {
-            Organization organization = OrganizationEntityMapper.toEntity(request);
-            return organizationRepository.saveAndFlush(organization);
+            return organizationRepository.saveAndFlush(OrganizationEntityMapper.toEntity(request));
         } catch (DataIntegrityViolationException exception) {
             throw new ConflictException("This slug is already taken.");
         }
@@ -95,7 +94,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     private OrganizationMember createOwnerMembership(Organization organization, UUID userId) {
         User user = userFinder.getById(userId);
-        Role ownerRole = roleFinder.get(OrganizationRole.OWNER);
+        Role ownerRole = roleFinder.findOrganizationRole(OrganizationRole.OWNER);
         return OrganizationMemberEntityMapper.toEntity(organization, user, ownerRole);
     }
 }

@@ -60,9 +60,9 @@ public class RefreshTokenManager {
     @Transactional
     public void revokeFamilyOf(String rawToken) {
         Instant now = Instant.now();
-        refreshTokenRepository.findByTokenHash(TokenHasher.sha256Hex(rawToken)).ifPresent(token -> {
-            refreshTokenRepository.revokeFamily(token.getFamilyId(), now);
-            token.getUser().setTokensValidAfter(now);
+        refreshTokenRepository.findByTokenHash(TokenHasher.sha256Hex(rawToken)).ifPresent(refreshToken -> {
+            refreshTokenRepository.revokeFamily(refreshToken.getFamilyId(), now);
+            refreshToken.getUser().setTokensValidAfter(now);
         });
     }
 
@@ -73,12 +73,12 @@ public class RefreshTokenManager {
         userRepository.findById(userId).ifPresent(user -> user.setTokensValidAfter(now));
     }
 
-    private boolean wasRotated(RefreshToken token) {
-        return token.getReplacedBy() != null;
+    private boolean wasRotated(RefreshToken refreshToken) {
+        return refreshToken.getReplacedBy() != null;
     }
 
-    private boolean wasJustRotated(RefreshToken token, Instant now) {
-        return token.getRevokedAt().isAfter(now.minus(jwtProperties.refreshReuseGrace()));
+    private boolean wasJustRotated(RefreshToken refreshToken, Instant now) {
+        return refreshToken.getRevokedAt().isAfter(now.minus(jwtProperties.refreshReuseGrace()));
     }
 
     private RefreshToken buildToken(User user, UUID familyId, String rawToken) {
@@ -86,20 +86,20 @@ public class RefreshTokenManager {
             user, familyId, TokenHasher.sha256Hex(rawToken), Instant.now().plus(jwtProperties.refreshTtl()));
     }
 
-    private void handleTokenReuse(RefreshToken token, Instant now) {
-        int revoked = refreshTokenRepository.revokeFamily(token.getFamilyId(), now);
-        token.getUser().setTokensValidAfter(now);
+    private void handleTokenReuse(RefreshToken refreshToken, Instant now) {
+        int revokedCount = refreshTokenRepository.revokeFamily(refreshToken.getFamilyId(), now);
+        refreshToken.getUser().setTokensValidAfter(now);
         log.warn("Refresh token reuse detected for user {}, family {} revoked ({} tokens)",
-            token.getUser().getId(), token.getFamilyId(), revoked);
+            refreshToken.getUser().getId(), refreshToken.getFamilyId(), revokedCount);
     }
 
-    private RotatedRefreshTokenDTO createReplacementToken(RefreshToken current, Instant now) {
+    private RotatedRefreshTokenDTO createReplacementToken(RefreshToken currentToken, Instant now) {
         String rawToken = TokenHasher.newOpaqueToken();
-        RefreshToken replacement = buildToken(current.getUser(), current.getFamilyId(), rawToken);
-        RefreshToken savedReplacement = refreshTokenRepository.save(replacement);
-        current.setRevokedAt(now);
-        current.setLastUsedAt(now);
-        current.setReplacedBy(savedReplacement);
-        return new RotatedRefreshTokenDTO(current.getUser().getId(), rawToken);
+        RefreshToken replacementToken = buildToken(currentToken.getUser(), currentToken.getFamilyId(), rawToken);
+        RefreshToken savedReplacementToken = refreshTokenRepository.save(replacementToken);
+        currentToken.setRevokedAt(now);
+        currentToken.setLastUsedAt(now);
+        currentToken.setReplacedBy(savedReplacementToken);
+        return new RotatedRefreshTokenDTO(currentToken.getUser().getId(), rawToken);
     }
 }

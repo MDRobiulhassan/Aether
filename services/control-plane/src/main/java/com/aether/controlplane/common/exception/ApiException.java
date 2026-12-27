@@ -20,9 +20,8 @@ public class ApiException extends RuntimeException {
         this.errorCode = errorCode;
     }
 
-    public ApiException with(String key, Object value) {
-        extensions.put(key, value);
+    public ApiException withExtension(String name, Object value) {
+        extensions.put(name, value);
         return this;
     }
-
 }
