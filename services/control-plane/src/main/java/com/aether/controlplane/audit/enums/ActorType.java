@@ -1,4 +1,4 @@
-package com.aether.controlplane.job.enums;
+package com.aether.controlplane.audit.enums;
 
 public enum ActorType {
     USER,

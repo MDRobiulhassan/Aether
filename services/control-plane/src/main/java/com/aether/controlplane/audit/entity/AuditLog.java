@@ -1,7 +1,7 @@
-package com.aether.controlplane.job.entity;
+package com.aether.controlplane.audit.entity;
 
 import com.aether.controlplane.common.entity.CreatedEntity;
-import com.aether.controlplane.job.enums.ActorType;
+import com.aether.controlplane.audit.enums.ActorType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.Immutable;

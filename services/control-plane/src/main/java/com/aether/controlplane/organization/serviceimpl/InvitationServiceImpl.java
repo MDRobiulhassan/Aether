@@ -1,5 +1,7 @@
 package com.aether.controlplane.organization.serviceimpl;
 
+import com.aether.controlplane.audit.enums.AuditAction;
+import com.aether.controlplane.audit.event.AuditEvent;
 import com.aether.controlplane.common.exception.ConflictException;
 import com.aether.controlplane.common.exception.ResourceNotFoundException;
 import com.aether.controlplane.common.ratelimit.RateLimitPort;
@@ -38,6 +40,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -78,7 +81,8 @@ public class InvitationServiceImpl implements InvitationService {
 
         String rawToken = TokenHasher.newOpaqueToken();
         OrganizationInvitation invitation = createInvitation(organization, normalizedEmail, invitedRole, rawToken);
-
+        eventPublisher.publishEvent(new AuditEvent(AuditAction.INVITATION_SENT, invitation.getId(),
+            Map.of("email", normalizedEmail, "role", invitedRole.getName())));
         publishInvitationCreatedEvent(organization, normalizedEmail, rawToken);
 
         return invitationDtoMapper.toResponse(invitation);
@@ -103,6 +107,8 @@ public class InvitationServiceImpl implements InvitationService {
             .findByIdAndOrganizationIdAndAcceptedAtIsNull(invitationId, TenantContext.requireTenantId())
             .orElseThrow(() -> new ResourceNotFoundException("Invitation"));
         organizationInvitationRepository.delete(invitation);
+        eventPublisher.publishEvent(new AuditEvent(AuditAction.INVITATION_REVOKED, invitation.getId(),
+            Map.of("email", invitation.getEmail())));
     }
 
     @Override
@@ -176,5 +182,12 @@ public class InvitationServiceImpl implements InvitationService {
             invitation.getOrganization(), invitee, invitation.getRole());
 
         return organizationMemberRepository.save(membership);
+    }
+
+    private void publishInvitationAuditEvent(AuditAction action,
+                                             OrganizationInvitation invitation,
+                                             Map<String, Object> details
+    ) {
+        eventPublisher.publishEvent(new AuditEvent(action, invitation.getId(), details));
     }
 }

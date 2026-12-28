@@ -1,0 +1,20 @@
+package com.aether.controlplane.audit.enums;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+@Getter
+@RequiredArgsConstructor
+public enum AuditAction {
+
+    ORGANIZATION_UPDATED("organization.updated", "organization"),
+    ORGANIZATION_DELETED("organization.deleted", "organization"),
+    MEMBER_ROLE_CHANGED("member.role_changed", "member"),
+    MEMBER_REMOVED("member.removed", "member"),
+    MEMBER_LEFT("member.left", "member"),
+    INVITATION_SENT("invitation.sent", "invitation"),
+    INVITATION_REVOKED("invitation.revoked", "invitation");
+
+    private final String code;
+    private final String resourceType;
+}
