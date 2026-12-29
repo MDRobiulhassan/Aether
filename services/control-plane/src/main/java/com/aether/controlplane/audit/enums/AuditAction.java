@@ -13,7 +13,12 @@ public enum AuditAction {
     MEMBER_REMOVED("member.removed", "member"),
     MEMBER_LEFT("member.left", "member"),
     INVITATION_SENT("invitation.sent", "invitation"),
-    INVITATION_REVOKED("invitation.revoked", "invitation");
+    INVITATION_REVOKED("invitation.revoked", "invitation"),
+
+    PROJECT_CREATED("project.created", "project"),
+    PROJECT_UPDATED("project.updated", "project"),
+    PROJECT_STATUS_CHANGED("project.status_changed", "project"),
+    PROJECT_DELETED("project.deleted", "project");
 
     private final String code;
     private final String resourceType;
