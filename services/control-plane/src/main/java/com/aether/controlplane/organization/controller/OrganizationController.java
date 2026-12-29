@@ -1,8 +1,8 @@
 package com.aether.controlplane.organization.controller;
 
 import com.aether.controlplane.common.security.AuthenticatedUser;
-import com.aether.controlplane.organization.dto.request.CreateOrganizationRequest;
-import com.aether.controlplane.organization.dto.request.UpdateOrganizationRequest;
+import com.aether.controlplane.organization.dto.request.organization.CreateOrganizationRequest;
+import com.aether.controlplane.organization.dto.request.organization.UpdateOrganizationRequest;
 import com.aether.controlplane.organization.service.OrganizationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

@@ -1,4 +1,4 @@
-package com.aether.controlplane.organization.dto.response;
+package com.aether.controlplane.organization.dto.response.organization;
 
 import java.util.UUID;
 

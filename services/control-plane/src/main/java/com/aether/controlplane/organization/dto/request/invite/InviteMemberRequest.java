@@ -1,4 +1,4 @@
-package com.aether.controlplane.organization.dto.request;
+package com.aether.controlplane.organization.dto.request.invite;
 
 import com.aether.controlplane.organization.enums.OrganizationRole;
 import jakarta.validation.constraints.Email;

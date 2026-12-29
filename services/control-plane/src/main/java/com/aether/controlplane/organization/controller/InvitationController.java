@@ -1,8 +1,8 @@
 package com.aether.controlplane.organization.controller;
 
 import com.aether.controlplane.common.security.AuthenticatedUser;
-import com.aether.controlplane.organization.dto.request.AcceptInvitationRequest;
-import com.aether.controlplane.organization.dto.request.InviteMemberRequest;
+import com.aether.controlplane.organization.dto.request.invite.AcceptInvitationRequest;
+import com.aether.controlplane.organization.dto.request.invite.InviteMemberRequest;
 import com.aether.controlplane.organization.service.InvitationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

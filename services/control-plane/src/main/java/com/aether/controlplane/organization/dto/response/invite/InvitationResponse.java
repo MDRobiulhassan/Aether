@@ -1,4 +1,4 @@
-package com.aether.controlplane.organization.dto.response;
+package com.aether.controlplane.organization.dto.response.invite;
 
 import java.time.Instant;
 import java.util.UUID;

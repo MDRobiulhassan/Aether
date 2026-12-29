@@ -1,7 +1,7 @@
 package com.aether.controlplane.organization.service;
 
-import com.aether.controlplane.organization.dto.request.ChangeRoleRequest;
-import com.aether.controlplane.organization.dto.response.MemberResponse;
+import com.aether.controlplane.organization.dto.request.organization.ChangeRoleRequest;
+import com.aether.controlplane.organization.dto.response.invite.MemberResponse;
 
 import java.util.List;
 import java.util.UUID;

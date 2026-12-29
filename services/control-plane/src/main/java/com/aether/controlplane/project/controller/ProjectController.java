@@ -1,10 +1,8 @@
 package com.aether.controlplane.project.controller;
 
-import com.aether.controlplane.common.dto.PageResponse;
 import com.aether.controlplane.common.security.AuthenticatedUser;
-import com.aether.controlplane.project.dto.request.CreateProjectRequest;
-import com.aether.controlplane.project.dto.request.UpdateProjectRequest;
-import com.aether.controlplane.project.dto.response.ProjectResponse;
+import com.aether.controlplane.project.dto.request.project.CreateProjectRequest;
+import com.aether.controlplane.project.dto.request.project.UpdateProjectRequest;
 import com.aether.controlplane.project.service.ProjectService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;

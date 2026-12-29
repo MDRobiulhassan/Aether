@@ -1,6 +1,6 @@
 package com.aether.controlplane.project.service;
 
-import com.aether.controlplane.project.dto.request.CreateEnvironmentRequest;
+import com.aether.controlplane.project.dto.request.environment.CreateEnvironmentRequest;
 import com.aether.controlplane.project.dto.response.EnvironmentResponse;
 
 import java.util.List;

@@ -1,4 +1,4 @@
-package com.aether.controlplane.organization.dto.request;
+package com.aether.controlplane.organization.dto.request.invite;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

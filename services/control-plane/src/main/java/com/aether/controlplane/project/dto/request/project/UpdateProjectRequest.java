@@ -1,9 +1,9 @@
-package com.aether.controlplane.organization.dto.request;
+package com.aether.controlplane.project.dto.request.project;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-public record UpdateOrganizationRequest(
+public record UpdateProjectRequest(
     @NotBlank @Size(max = 120) String name,
     @Size(max = 2000) String description
 ) {

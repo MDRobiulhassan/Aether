@@ -1,6 +1,6 @@
 package com.aether.controlplane.organization.mapper.entity;
 
-import com.aether.controlplane.organization.dto.request.CreateOrganizationRequest;
+import com.aether.controlplane.organization.dto.request.organization.CreateOrganizationRequest;
 import com.aether.controlplane.organization.entity.Organization;
 import lombok.experimental.UtilityClass;
 

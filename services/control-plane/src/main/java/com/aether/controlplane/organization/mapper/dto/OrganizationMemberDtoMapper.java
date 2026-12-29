@@ -1,6 +1,6 @@
 package com.aether.controlplane.organization.mapper.dto;
 
-import com.aether.controlplane.organization.dto.response.MemberResponse;
+import com.aether.controlplane.organization.dto.response.invite.MemberResponse;
 import com.aether.controlplane.organization.entity.OrganizationMember;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

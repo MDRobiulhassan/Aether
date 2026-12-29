@@ -1,8 +1,8 @@
 package com.aether.controlplane.organization.service;
 
-import com.aether.controlplane.organization.dto.request.CreateOrganizationRequest;
-import com.aether.controlplane.organization.dto.request.UpdateOrganizationRequest;
-import com.aether.controlplane.organization.dto.response.OrganizationResponse;
+import com.aether.controlplane.organization.dto.request.organization.CreateOrganizationRequest;
+import com.aether.controlplane.organization.dto.request.organization.UpdateOrganizationRequest;
+import com.aether.controlplane.organization.dto.response.organization.OrganizationResponse;
 
 import java.util.List;
 import java.util.UUID;

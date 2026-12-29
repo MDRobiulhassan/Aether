@@ -1,7 +1,7 @@
 package com.aether.controlplane.organization.controller;
 
 import com.aether.controlplane.common.security.AuthenticatedUser;
-import com.aether.controlplane.organization.dto.request.ChangeRoleRequest;
+import com.aether.controlplane.organization.dto.request.organization.ChangeRoleRequest;
 import com.aether.controlplane.organization.service.MemberService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

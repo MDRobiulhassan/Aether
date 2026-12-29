@@ -5,7 +5,7 @@ import com.aether.controlplane.audit.event.AuditEvent;
 import com.aether.controlplane.common.exception.ConflictException;
 import com.aether.controlplane.common.exception.ResourceNotFoundException;
 import com.aether.controlplane.project.component.ProjectFinder;
-import com.aether.controlplane.project.dto.request.CreateEnvironmentRequest;
+import com.aether.controlplane.project.dto.request.environment.CreateEnvironmentRequest;
 import com.aether.controlplane.project.dto.response.EnvironmentResponse;
 import com.aether.controlplane.project.entity.Project;
 import com.aether.controlplane.project.entity.ProjectEnvironment;

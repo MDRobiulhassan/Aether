@@ -1,9 +1,9 @@
 package com.aether.controlplane.organization.service;
 
-import com.aether.controlplane.organization.dto.request.AcceptInvitationRequest;
-import com.aether.controlplane.organization.dto.request.InviteMemberRequest;
-import com.aether.controlplane.organization.dto.response.InvitationResponse;
-import com.aether.controlplane.organization.dto.response.OrganizationResponse;
+import com.aether.controlplane.organization.dto.request.invite.AcceptInvitationRequest;
+import com.aether.controlplane.organization.dto.request.invite.InviteMemberRequest;
+import com.aether.controlplane.organization.dto.response.invite.InvitationResponse;
+import com.aether.controlplane.organization.dto.response.organization.OrganizationResponse;
 
 import java.util.List;
 import java.util.UUID;

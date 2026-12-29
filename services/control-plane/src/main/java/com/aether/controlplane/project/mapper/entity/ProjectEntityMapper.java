@@ -1,7 +1,7 @@
 package com.aether.controlplane.project.mapper.entity;
 
 import com.aether.controlplane.organization.entity.Organization;
-import com.aether.controlplane.project.dto.request.CreateProjectRequest;
+import com.aether.controlplane.project.dto.request.project.CreateProjectRequest;
 import com.aether.controlplane.project.entity.Project;
 import lombok.experimental.UtilityClass;
 

@@ -1,7 +1,6 @@
 package com.aether.controlplane.project.controller;
 
-import com.aether.controlplane.project.dto.request.CreateEnvironmentRequest;
-import com.aether.controlplane.project.dto.response.EnvironmentResponse;
+import com.aether.controlplane.project.dto.request.environment.CreateEnvironmentRequest;
 import com.aether.controlplane.project.service.EnvironmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -9,7 +8,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
