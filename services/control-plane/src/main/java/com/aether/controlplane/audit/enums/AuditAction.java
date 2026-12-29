@@ -17,8 +17,11 @@ public enum AuditAction {
 
     PROJECT_CREATED("project.created", "project"),
     PROJECT_UPDATED("project.updated", "project"),
-    PROJECT_STATUS_CHANGED("project.status_changed", "project"),
-    PROJECT_DELETED("project.deleted", "project");
+    PROJECT_DELETED("project.deleted", "project"),
+    PROJECT_ARCHIVED("project.archived", "project"),
+    PROJECT_UNARCHIVED("project.unarchived", "project"),
+    ENVIRONMENT_CREATED("environment.created", "environment"),
+    ENVIRONMENT_DELETED("environment.deleted", "environment");
 
     private final String code;
     private final String resourceType;
