@@ -13,7 +13,7 @@ public interface InvitationService {
 
     List<InvitationResponse> listPendingInvitations();
 
-    void revokeInvitation(UUID invitationId);
+    void revokeInvitation(UUID actorUserId, UUID invitationId);
 
     OrganizationResponse acceptInvitation(UUID userId, AcceptInvitationRequest request);
 }

@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum AuditAction {
 
+    ORGANIZATION_CREATED("organization.created", "organization"),
+    INVITATION_ACCEPTED("invitation.accepted", "invitation"),
     ORGANIZATION_UPDATED("organization.updated", "organization"),
     ORGANIZATION_DELETED("organization.deleted", "organization"),
     MEMBER_ROLE_CHANGED("member.role_changed", "member"),

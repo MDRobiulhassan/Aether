@@ -50,8 +50,11 @@ public class OrganizationServiceImpl implements OrganizationService {
     public OrganizationResponse createOrganization(UUID userId, CreateOrganizationRequest request) {
         Organization organization = saveOrganization(request);
         tenantScope.enter(organization.getId(), userId);
-        OrganizationMember ownerMembership = createOwnerMembership(organization, userId);
-        return organizationDtoMapper.toResponse(organizationMemberRepository.save(ownerMembership));
+        OrganizationMember ownerMembership =
+            organizationMemberRepository.save(createOwnerMembership(organization, userId));
+        eventPublisher.publishEvent(new AuditEvent(AuditAction.ORGANIZATION_CREATED, organization.getId(),
+            Map.of("name", organization.getName())));
+        return organizationDtoMapper.toResponse(ownerMembership);
     }
 
     @Override

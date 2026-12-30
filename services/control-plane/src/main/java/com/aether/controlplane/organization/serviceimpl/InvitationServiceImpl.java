@@ -70,21 +70,18 @@ public class InvitationServiceImpl implements InvitationService {
     public InvitationResponse inviteMember(UUID actorUserId, InviteMemberRequest request) {
         OrganizationMember requestingMember = membershipFinder.findByUserId(actorUserId);
         Organization organization = requestingMember.getOrganization();
-
         String normalizedEmail = User.normalizeEmail(request.email());
         Role invitedRole = roleFinder.findOrganizationRole(request.role());
 
-        validateInvitation(requestingMember, organization, normalizedEmail, invitedRole);
+        validateInvitation(requestingMember, organization.getId(), normalizedEmail, invitedRole);
         enforceInvitationRateLimit(organization);
-
         organizationInvitationRepository.deletePending(organization.getId(), normalizedEmail);
 
         String rawToken = TokenHasher.newOpaqueToken();
         OrganizationInvitation invitation = createInvitation(organization, normalizedEmail, invitedRole, rawToken);
-        eventPublisher.publishEvent(new AuditEvent(AuditAction.INVITATION_SENT, invitation.getId(),
-            Map.of("email", normalizedEmail, "role", invitedRole.getName())));
-        publishInvitationCreatedEvent(organization, normalizedEmail, rawToken);
 
+        publishInvitationAuditEvent(AuditAction.INVITATION_SENT, invitation);
+        publishInvitationCreatedEvent(organization, normalizedEmail, rawToken);
         return invitationDtoMapper.toResponse(invitation);
     }
 
@@ -102,41 +99,32 @@ public class InvitationServiceImpl implements InvitationService {
     @Override
     @PreAuthorize("@organizationAuthorizer.hasPermission('member:manage')")
     @Transactional
-    public void revokeInvitation(UUID invitationId) {
+    public void revokeInvitation(UUID actorUserId, UUID invitationId) {
+        OrganizationMember requestingMember = membershipFinder.findByUserId(actorUserId);
         OrganizationInvitation invitation = organizationInvitationRepository
             .findByIdAndOrganizationIdAndAcceptedAtIsNull(invitationId, TenantContext.requireTenantId())
             .orElseThrow(() -> new ResourceNotFoundException("Invitation"));
+        memberRolePolicy.requireCanGrant(requestingMember, invitation.getRole());
         organizationInvitationRepository.delete(invitation);
-        eventPublisher.publishEvent(new AuditEvent(AuditAction.INVITATION_REVOKED, invitation.getId(),
-            Map.of("email", invitation.getEmail())));
+        publishInvitationAuditEvent(AuditAction.INVITATION_REVOKED, invitation);
     }
 
     @Override
     @Transactional
     public OrganizationResponse acceptInvitation(UUID userId, AcceptInvitationRequest request) {
         String tokenHash = TokenHasher.sha256Hex(request.token());
-
         enterInvitationOrganization(tokenHash, userId);
 
         User invitee = userFinder.getById(userId);
         Instant acceptedAt = Instant.now();
 
         OrganizationInvitation invitation = findUsableInvitation(tokenHash, invitee, acceptedAt);
-
-        markInvitationAccepted(invitation, acceptedAt);
-
+        invitation.setAcceptedAt(acceptedAt);
         OrganizationMember membership = createMembership(invitation, invitee);
 
+        publishInvitationAuditEvent(AuditAction.INVITATION_ACCEPTED, invitation);
+
         return organizationDtoMapper.toResponse(membership);
-    }
-
-    private void validateInvitation(OrganizationMember requestingMember, Organization organization,
-                                    String normalizedEmail, Role invitedRole) {
-        memberRolePolicy.requireCanGrant(requestingMember, invitedRole);
-
-        if (organizationMemberRepository.existsByOrganizationIdAndUserEmail(organization.getId(), normalizedEmail)) {
-            throw new ConflictException("This user is already a member.");
-        }
     }
 
     private void enforceInvitationRateLimit(Organization organization) {
@@ -173,10 +161,6 @@ public class InvitationServiceImpl implements InvitationService {
             .orElseThrow(AuthException::oneTimeTokenInvalid);
     }
 
-    private void markInvitationAccepted(OrganizationInvitation invitation, Instant acceptedAt) {
-        invitation.setAcceptedAt(acceptedAt);
-    }
-
     private OrganizationMember createMembership(OrganizationInvitation invitation, User invitee) {
         OrganizationMember membership = OrganizationMemberEntityMapper.toEntity(
             invitation.getOrganization(), invitee, invitation.getRole());
@@ -184,10 +168,29 @@ public class InvitationServiceImpl implements InvitationService {
         return organizationMemberRepository.save(membership);
     }
 
-    private void publishInvitationAuditEvent(AuditAction action,
-                                             OrganizationInvitation invitation,
-                                             Map<String, Object> details
-    ) {
-        eventPublisher.publishEvent(new AuditEvent(action, invitation.getId(), details));
+    private void requireCanReplacePendingInvitation(OrganizationMember requestingMember,
+                                                    UUID organizationId, String email) {
+        organizationInvitationRepository
+            .findByOrganizationIdAndEmailAndAcceptedAtIsNull(organizationId, email)
+            .ifPresent(pendingInvitation ->
+                memberRolePolicy.requireCanGrant(requestingMember, pendingInvitation.getRole()));
+    }
+
+    private void validateInvitation(OrganizationMember requestingMember, UUID organizationId,
+                                    String email, Role invitedRole) {
+        memberRolePolicy.requireCanGrant(requestingMember, invitedRole);
+        requireNotAlreadyMember(organizationId, email);
+        requireCanReplacePendingInvitation(requestingMember, organizationId, email);
+    }
+
+    private void requireNotAlreadyMember(UUID organizationId, String email) {
+        if (organizationMemberRepository.existsByOrganizationIdAndUserEmail(organizationId, email)) {
+            throw new ConflictException("This user is already a member.");
+        }
+    }
+
+    private void publishInvitationAuditEvent(AuditAction action, OrganizationInvitation invitation) {
+        eventPublisher.publishEvent(new AuditEvent(action, invitation.getId(),
+            Map.of("email", invitation.getEmail(), "role", invitation.getRole().getName())));
     }
 }

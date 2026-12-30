@@ -16,6 +16,7 @@ public class TenantScope {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void enter(UUID tenantId, UUID userId) {
+        TenantContext.set(tenantId, userId);
         RowLevelSecuritySettings.applyToCurrentTransaction(entityManager, tenantId, userId);
     }
 }

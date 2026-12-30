@@ -41,4 +41,6 @@ public interface OrganizationInvitationRepository extends JpaRepository<Organiza
           and invitation.acceptedAt is null
         """)
     void deletePending(@Param("organizationId") UUID organizationId, @Param("email") String email);
+
+    Optional<OrganizationInvitation> findByOrganizationIdAndEmailAndAcceptedAtIsNull(UUID organizationId, String email);
 }

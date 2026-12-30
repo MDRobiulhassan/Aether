@@ -32,8 +32,9 @@ public class InvitationController {
     }
 
     @DeleteMapping("/organizations/current/invitations/{invitationId}")
-    public ResponseEntity<?> revokeInvitation(@PathVariable UUID invitationId) {
-        invitationService.revokeInvitation(invitationId);
+    public ResponseEntity<?> revokeInvitation(@AuthenticationPrincipal AuthenticatedUser user,
+                                              @PathVariable UUID invitationId) {
+        invitationService.revokeInvitation(user.id(), invitationId);
         return ResponseEntity.noContent().build();
     }
 

@@ -1,8 +1,6 @@
 package com.aether.controlplane.audit.controller;
 
-import com.aether.controlplane.audit.dto.response.AuditLogResponse;
 import com.aether.controlplane.audit.service.AuditLogService;
-import com.aether.controlplane.common.dto.PageResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
