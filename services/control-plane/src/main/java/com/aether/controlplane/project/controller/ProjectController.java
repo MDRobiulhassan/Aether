@@ -1,6 +1,5 @@
 package com.aether.controlplane.project.controller;
 
-import com.aether.controlplane.common.security.AuthenticatedUser;
 import com.aether.controlplane.project.dto.request.project.CreateProjectRequest;
 import com.aether.controlplane.project.dto.request.project.UpdateProjectRequest;
 import com.aether.controlplane.project.service.ProjectService;
@@ -10,7 +9,6 @@ import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -46,9 +44,8 @@ public class ProjectController {
     }
 
     @DeleteMapping("/{projectId}")
-    public ResponseEntity<?> deleteProject(@AuthenticationPrincipal AuthenticatedUser user,
-                                           @PathVariable UUID projectId) {
-        projectService.deleteProject(user.id(), projectId);
+    public ResponseEntity<?> deleteProject(@PathVariable UUID projectId) {
+        projectService.deleteProject(projectId);
         return ResponseEntity.noContent().build();
     }
 

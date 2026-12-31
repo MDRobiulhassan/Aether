@@ -1,6 +1,6 @@
 package com.aether.controlplane.project.mapper.dto;
 
-import com.aether.controlplane.project.dto.response.ProjectResponse;
+import com.aether.controlplane.project.dto.response.project.ProjectResponse;
 import com.aether.controlplane.project.entity.Project;
 import org.mapstruct.Mapper;
 

@@ -2,6 +2,8 @@ package com.aether.controlplane.common.tenant;
 
 import com.aether.controlplane.common.exception.ApiException;
 import com.aether.controlplane.common.exception.ErrorCode;
+import com.aether.controlplane.common.security.AuthenticatedApiKey;
+import com.aether.controlplane.common.security.AuthenticatedUser;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,14 +29,11 @@ public class TenantContextFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         try {
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            if (authentication != null && authentication.getPrincipal() instanceof TenantPrincipal principal) {
-                try {
-                    establishTenantContext(request.getHeader(TENANT_HEADER), principal.getUserId());
-                } catch (ApiException exception) {
-                    exceptionResolver.resolveException(request, response, null, exception);
-                    return;
-                }
+            try {
+                establishTenantContext(request.getHeader(TENANT_HEADER));
+            } catch (ApiException exception) {
+                exceptionResolver.resolveException(request, response, null, exception);
+                return;
             }
             filterChain.doFilter(request, response);
         } finally {
@@ -42,7 +41,19 @@ public class TenantContextFilter extends OncePerRequestFilter {
         }
     }
 
-    private void establishTenantContext(String tenantHeader, UUID userId) {
+    private void establishTenantContext(String tenantHeader) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return;
+        }
+        if (authentication.getPrincipal() instanceof AuthenticatedApiKey apiKey) {
+            TenantContext.set(apiKey.organizationId(), null);
+        } else if (authentication.getPrincipal() instanceof AuthenticatedUser user) {
+            establishUserTenantContext(tenantHeader, user.id());
+        }
+    }
+
+    private void establishUserTenantContext(String tenantHeader, UUID userId) {
         TenantContext.set(null, userId);
         if (tenantHeader == null || tenantHeader.isBlank()) {
             return;

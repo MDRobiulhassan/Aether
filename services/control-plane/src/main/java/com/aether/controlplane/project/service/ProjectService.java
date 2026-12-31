@@ -3,7 +3,7 @@ package com.aether.controlplane.project.service;
 import com.aether.controlplane.common.dto.PageResponse;
 import com.aether.controlplane.project.dto.request.project.CreateProjectRequest;
 import com.aether.controlplane.project.dto.request.project.UpdateProjectRequest;
-import com.aether.controlplane.project.dto.response.ProjectResponse;
+import com.aether.controlplane.project.dto.response.project.ProjectResponse;
 
 import java.util.UUID;
 
@@ -17,7 +17,7 @@ public interface ProjectService {
 
     ProjectResponse updateProject(UUID projectId, UpdateProjectRequest request);
 
-    void deleteProject(UUID actorUserId, UUID projectId);
+    void deleteProject(UUID projectId);
 
     ProjectResponse archiveProject(UUID projectId);
 

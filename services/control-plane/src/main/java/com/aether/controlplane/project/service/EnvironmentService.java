@@ -1,7 +1,7 @@
 package com.aether.controlplane.project.service;
 
 import com.aether.controlplane.project.dto.request.environment.CreateEnvironmentRequest;
-import com.aether.controlplane.project.dto.response.EnvironmentResponse;
+import com.aether.controlplane.project.dto.response.environment.EnvironmentResponse;
 
 import java.util.List;
 import java.util.UUID;

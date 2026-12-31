@@ -14,8 +14,10 @@ import java.util.UUID;
 public class ProjectFinder {
 
     private final ProjectRepository projectRepository;
+    private final ProjectAccessPolicy projectAccessPolicy;
 
     public Project getById(UUID projectId) {
+        projectAccessPolicy.requireAccessTo(projectId);
         return projectRepository
             .findByIdAndOrganizationId(projectId, TenantContext.requireTenantId())
             .orElseThrow(() -> new ResourceNotFoundException("Project"));

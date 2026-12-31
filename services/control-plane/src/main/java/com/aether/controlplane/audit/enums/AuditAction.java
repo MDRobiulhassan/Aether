@@ -23,7 +23,10 @@ public enum AuditAction {
     PROJECT_ARCHIVED("project.archived", "project"),
     PROJECT_UNARCHIVED("project.unarchived", "project"),
     ENVIRONMENT_CREATED("environment.created", "environment"),
-    ENVIRONMENT_DELETED("environment.deleted", "environment");
+    ENVIRONMENT_DELETED("environment.deleted", "environment"),
+
+    API_KEY_CREATED("api_key.created", "api_key"),
+    API_KEY_REVOKED("api_key.revoked", "api_key");
 
     private final String code;
     private final String resourceType;

@@ -1,12 +1,15 @@
 package com.aether.controlplane.identity.config;
 
 import com.aether.controlplane.common.ratelimit.RateLimitPort;
+import com.aether.controlplane.common.security.ApiKeyAuthenticationPort;
+import com.aether.controlplane.common.security.AuthenticatedUser;
 import com.aether.controlplane.common.tenant.TenantAccessPort;
 import com.aether.controlplane.common.tenant.TenantContextFilter;
 import com.aether.controlplane.identity.oauth.OAuth2FailureHandler;
 import com.aether.controlplane.identity.oauth.OAuth2SuccessHandler;
 import com.aether.controlplane.identity.oauth.RedisAuthorizationRequestRepository;
 import com.aether.controlplane.identity.ratelimit.AuthRateLimitFilter;
+import com.aether.controlplane.identity.security.ApiKeyAuthenticationFilter;
 import com.aether.controlplane.identity.security.DelegatingSecurityErrorHandler;
 import com.aether.controlplane.identity.security.JwtAuthFilter;
 import com.aether.controlplane.identity.security.UserPrincipalLoader;
@@ -47,9 +50,14 @@ public class SecurityConfig {
         "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
     };
 
+    private static final String[] API_KEY_ENDPOINTS = {
+        "/api/v1/projects/**"
+    };
+
     private final JwtTokenProvider jwtTokenProvider;
     private final UserPrincipalLoader userPrincipalLoader;
     private final RateLimitPort rateLimitPort;
+    private final ApiKeyAuthenticationPort apiKeyAuthenticationPort;
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
     private final OAuth2FailureHandler oAuth2FailureHandler;
     private final CustomOAuth2UserService customOAuth2UserService;
@@ -71,7 +79,8 @@ public class SecurityConfig {
                 .accessDeniedHandler(securityErrorHandler))
             .authorizeHttpRequests(authorization -> authorization
                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
-                .anyRequest().authenticated())
+                .requestMatchers(API_KEY_ENDPOINTS).authenticated()
+                .anyRequest().hasRole(AuthenticatedUser.ROLE))
             .oauth2Login(oauth2Login -> oauth2Login
                 .authorizationEndpoint(endpoint -> endpoint
                     .baseUri("/api/v1/auth/oauth2")
@@ -83,6 +92,8 @@ public class SecurityConfig {
             .addFilterBefore(new JwtAuthFilter(jwtTokenProvider, userPrincipalLoader),
                 UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new AuthRateLimitFilter(rateLimitPort, securityErrorHandler),
+                JwtAuthFilter.class)
+            .addFilterBefore(new ApiKeyAuthenticationFilter(apiKeyAuthenticationPort),
                 JwtAuthFilter.class)
             .addFilterAfter(new TenantContextFilter(tenantAccessPort, exceptionResolver),
                 JwtAuthFilter.class);

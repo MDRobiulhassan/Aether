@@ -1,13 +1,8 @@
 package com.aether.controlplane.common.security;
 
-import com.aether.controlplane.common.tenant.TenantPrincipal;
-
 import java.util.UUID;
 
-public record AuthenticatedUser(UUID id) implements TenantPrincipal {
+public record AuthenticatedUser(UUID id) implements ActorPrincipal {
 
-    @Override
-    public UUID getUserId() {
-        return id;
-    }
+    public static final String ROLE = "USER";
 }

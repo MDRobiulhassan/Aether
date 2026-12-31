@@ -1,4 +1,4 @@
-package com.aether.controlplane.project.dto.response;
+package com.aether.controlplane.project.dto.response.environment;
 
 import java.time.Instant;
 import java.util.UUID;

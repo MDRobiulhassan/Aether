@@ -1,4 +1,4 @@
-package com.aether.controlplane.project.dto.response;
+package com.aether.controlplane.project.dto.response.project;
 
 import com.aether.controlplane.project.enums.ProjectStatus;
 

@@ -7,10 +7,11 @@ import com.aether.controlplane.common.exception.ConflictException;
 import com.aether.controlplane.common.tenant.TenantContext;
 import com.aether.controlplane.organization.entity.Organization;
 import com.aether.controlplane.organization.repository.OrganizationRepository;
+import com.aether.controlplane.project.component.ProjectAccessPolicy;
 import com.aether.controlplane.project.component.ProjectFinder;
 import com.aether.controlplane.project.dto.request.project.CreateProjectRequest;
 import com.aether.controlplane.project.dto.request.project.UpdateProjectRequest;
-import com.aether.controlplane.project.dto.response.ProjectResponse;
+import com.aether.controlplane.project.dto.response.project.ProjectResponse;
 import com.aether.controlplane.project.entity.Project;
 import com.aether.controlplane.project.mapper.dto.ProjectDtoMapper;
 import com.aether.controlplane.project.mapper.entity.ProjectEntityMapper;
@@ -34,6 +35,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final ProjectRepository projectRepository;
     private final OrganizationRepository organizationRepository;
     private final ProjectFinder projectFinder;
+    private final ProjectAccessPolicy projectAccessPolicy;
     private final ProjectDtoMapper projectDtoMapper;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -41,6 +43,7 @@ public class ProjectServiceImpl implements ProjectService {
     @PreAuthorize("@organizationAuthorizer.hasPermission('project:manage')")
     @Transactional
     public ProjectResponse createProject(CreateProjectRequest request) {
+        projectAccessPolicy.requireOrganizationWideAccess();
         Organization organization = organizationRepository.getReferenceById(TenantContext.requireTenantId());
         Project project = saveNewProject(ProjectEntityMapper.toEntity(organization, request));
         publishAuditEvent(AuditAction.PROJECT_CREATED, project);
@@ -48,8 +51,10 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @PreAuthorize("@organizationAuthorizer.canReadProjects()")
     @Transactional(readOnly = true)
     public PageResponse<ProjectResponse> listProjects(int pageNumber, int pageSize) {
+        projectAccessPolicy.requireOrganizationWideAccess();
         return PageResponse.from(projectRepository
             .findByOrganizationIdOrderByNameAscIdAsc(
                 TenantContext.requireTenantId(), PageRequest.of(pageNumber, pageSize))
@@ -57,6 +62,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @PreAuthorize("@organizationAuthorizer.canReadProjects()")
     @Transactional(readOnly = true)
     public ProjectResponse getProject(UUID projectId) {
         return projectDtoMapper.toResponse(projectFinder.getById(projectId));
@@ -77,9 +83,9 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     @PreAuthorize("@organizationAuthorizer.hasPermission('project:manage')")
     @Transactional
-    public void deleteProject(UUID actorUserId, UUID projectId) {
+    public void deleteProject(UUID projectId) {
         Project project = projectFinder.getById(projectId);
-        project.softDelete(actorUserId);
+        project.softDelete(TenantContext.current().userId());
         publishAuditEvent(AuditAction.PROJECT_DELETED, project);
     }
 
