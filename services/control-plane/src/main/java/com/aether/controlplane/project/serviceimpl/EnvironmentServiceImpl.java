@@ -3,7 +3,7 @@ package com.aether.controlplane.project.serviceimpl;
 import com.aether.controlplane.audit.enums.AuditAction;
 import com.aether.controlplane.audit.event.AuditEvent;
 import com.aether.controlplane.common.exception.ConflictException;
-import com.aether.controlplane.common.exception.ResourceNotFoundException;
+import com.aether.controlplane.project.component.EnvironmentFinder;
 import com.aether.controlplane.project.component.ProjectFinder;
 import com.aether.controlplane.project.dto.request.environment.CreateEnvironmentRequest;
 import com.aether.controlplane.project.dto.response.environment.EnvironmentResponse;
@@ -32,6 +32,7 @@ public class EnvironmentServiceImpl implements EnvironmentService {
     private final ProjectFinder projectFinder;
     private final EnvironmentDtoMapper environmentDtoMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final EnvironmentFinder environmentFinder;
 
     @Override
     @PreAuthorize("@organizationAuthorizer.hasPermission('project:manage')")
@@ -60,11 +61,7 @@ public class EnvironmentServiceImpl implements EnvironmentService {
     @PreAuthorize("@organizationAuthorizer.hasPermission('project:manage')")
     @Transactional
     public void deleteEnvironment(UUID projectId, UUID environmentId) {
-        Project project = projectFinder.getById(projectId);
-        project.ensureModifiable();
-        ProjectEnvironment environment = environmentRepository
-            .findByIdAndProjectId(environmentId, project.getId())
-            .orElseThrow(() -> new ResourceNotFoundException("Environment"));
+        ProjectEnvironment environment = environmentFinder.getModifiableById(projectId, environmentId);
         environmentRepository.delete(environment);
         publishAuditEvent(AuditAction.ENVIRONMENT_DELETED, environment);
     }

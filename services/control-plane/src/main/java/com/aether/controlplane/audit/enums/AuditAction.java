@@ -26,7 +26,10 @@ public enum AuditAction {
     ENVIRONMENT_DELETED("environment.deleted", "environment"),
 
     API_KEY_CREATED("api_key.created", "api_key"),
-    API_KEY_REVOKED("api_key.revoked", "api_key");
+    API_KEY_REVOKED("api_key.revoked", "api_key"),
+
+    ENVIRONMENT_VARIABLE_SET("environment_variable.set", "environment_variable"),
+    ENVIRONMENT_VARIABLE_DELETED("environment_variable.deleted", "environment_variable");
 
     private final String code;
     private final String resourceType;
